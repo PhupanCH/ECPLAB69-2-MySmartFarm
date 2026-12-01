@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+    <html lang="th">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>แผงควบคุมฟาร์มอัจฉริยะ (Virtual ESP32 Dashboard)</title>
+        
+        <!-- Tailwind CSS -->
+        <script src="https://cdn.tailwindcss.com"></script>
+        
+        <!-- Supabase JS v2 CDN -->
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        
+        <!-- Google Fonts: Chonburi & Rye (หัวข้อป้ายไม้แกะสลักทรงพลัง) + Prompt & Sarabun (ข้อความอ่านง่าย) -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Prompt:wght@500;700;800&family=Rye&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+        <style>
+            :root {
+                --burlap-bg: #e7dcc6;
+                --parchment: #fbf6eb;
+                --parchment-dark: #efe5cf;
+                --wood-dark: #4a2e1b;
+                --wood-mid: #6e472b;
+                --wood-light: #8c5e3c;
+                --indigo-denim: #2b445e;
+                --indigo-light: #3d5d7d;
+                --cotton-white: #ffffff;
+                --sepia-ink: #382415;
+                --sepia-line: #cbb894;
+            }
+
+            body {
+                font-family: 'Sarabun', sans-serif;
+                color: var(--sepia-ink);
+                background-color: var(--burlap-bg);
+                /* ลายผ้ากระสอบป่านทอสลับเส้น (Burlap Weave Texture) */
+                background-image:
+                    repeating-linear-gradient(0deg, rgba(110, 71, 43, 0.08) 0px, rgba(110, 71, 43, 0.08) 2px, transparent 2px, transparent 6px),
+                    repeating-linear-gradient(90deg, rgba(110, 71, 43, 0.08) 0px, rgba(110, 71, 43, 0.08) 2px, transparent 2px, transparent 6px),
+                    radial-gradient(circle at 50% 30%, rgba(255, 250, 240, 0.45), rgba(163, 134, 95, 0.25));
+                min-height: 100vh;
+                padding-bottom: 130px; /* เผื่อพื้นที่ด้านล่างให้มาสคอตบักดัม */
+            }
+
+            /* ป้ายไม้แกะสลักหัวข้อหลักทรงพลัง (Vintage Plantation Signboard) */
+            .signboard-plank {
+                background:
+                    repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 8px),
+                    linear-gradient(180deg, #5c3820 0%, #3d2211 55%, #2b1609 100%);
+                border: 4px solid #c59b27;
+                outline: 3px solid #2b1609;
+                box-shadow:
+                    0 12px 28px rgba(43, 22, 9, 0.42),
+                    inset 0 2px 6px rgba(253, 224, 71, 0.35),
+                    inset 0 -4px 10px rgba(0, 0, 0, 0.55);
+                position: relative;
+            }
+
+            .hero-title-th {
+                font-family: 'Chonburi', serif;
+                color: #fef3c7;
+                text-shadow:
+                    0 2px 0 #78350f,
+                    0 4px 0 #451a03,
+                    0 6px 14px rgba(0, 0, 0, 0.75);
+                letter-spacing: 0.02em;
+            }
+
+            .hero-title-en {
+                font-family: 'Rye', serif;
+                color: #fbbf24;
+                text-shadow:
+                    0 2px 0 #451a03,
+                    0 4px 10px rgba(0, 0, 0, 0.85);
+                letter-spacing: 0.04em;
+            }
+
+            /* กรอบไม้สักโบราณ (Rustic Wooden Plank Frame) */
+            .wood-frame {
+                background: linear-gradient(180deg, #6e472b 0%, #52331d 50%, #3e2514 100%);
+                border: 3px solid #2c190c;
+                box-shadow: 0 10px 25px rgba(44, 25, 12, 0.35), inset 0 2px 3px rgba(255, 224, 185, 0.25);
+                position: relative;
+            }
+
+            /* กระดาษสมุดบัญชีไร่ฝ้าย (Aged Ledger Paper) */
+            .ledger-card {
+                background-color: var(--parchment);
+                background-image: linear-gradient(to bottom, rgba(203, 184, 148, 0.18) 1px, transparent 1px);
+                background-size: 100% 28px;
+                border: 3px solid var(--wood-mid);
+                box-shadow: 0 8px 20px rgba(56, 36, 21, 0.18), inset 0 0 30px rgba(212, 189, 145, 0.35);
+                position: relative;
+            }
+
+            /* ป้ายผ้าใบสีคราม (Indigo Denim Badge) */
+            .denim-banner {
+                background: linear-gradient(135deg, #2b445e 0%, #1e3145 100%);
+                border: 2px dashed #93b3d4;
+                box-shadow: 0 4px 10px rgba(30, 49, 69, 0.25);
+                color: #f8fafc;
+            }
+
+            /* ปุ่มไม้แกะสลักและปุ่มผ้าใบ */
+            .btn-wood {
+                background: linear-gradient(180deg, #7c5132 0%, #54341e 100%);
+                border: 2px solid #2e1a0d;
+                color: #fdf8ee;
+                box-shadow: 0 4px 0 #2e1a0d, 0 6px 12px rgba(0, 0, 0, 0.2);
+                transition: all 0.12s ease;
+            }
+            .btn-wood:hover {
+                background: linear-gradient(180deg, #8f5e3b 0%, #633e24 100%);
+                transform: translateY(-1px);
+            }
+            .btn-wood:active {
+                transform: translateY(3px);
+                box-shadow: 0 1px 0 #2e1a0d;
+            }
+
+            .btn-denim {
+                background: linear-gradient(180deg, #3a5b7d 0%, #243b53 100%);
+                border: 2px solid #152433;
+                color: #ffffff;
+                box-shadow: 0 4px 0 #152433, 0 6px 12px rgba(0, 0, 0, 0.2);
+                transition: all 0.12s ease;
+            }
+            .btn-denim:hover {
+                background: linear-gradient(180deg, #476e96 0%, #2d4966 100%);
+                transform: translateY(-1px);
+            }
+            .btn-denim:active {
+                transform: translateY(3px);
+                box-shadow: 0 1px 0 #152433;
+            }
+
+            /* ช่องกรอกข้อมูลสไตล์สมุดบัญชี */
+            .ledger-input {
+                background-color: #fffdf8;
+                border: 2px solid #9e825c;
+                color: var(--sepia-ink);
+                border-radius: 0.65rem;
+                transition: border-color 0.2s, box-shadow 0.2s;
+            }
+            .ledger-input:focus {
+                outline: none;
+                border-color: var(--indigo-denim);
+                box-shadow: 0 0 0 3px rgba(43, 68, 94, 0.2);
+            }
+
+            /* แถบเลื่อน Range Slider วินเทจ */
+            input[type="range"].rustic-slider {
+                -webkit-appearance: none;
+                appearance: none;
+                height: 12px;
+                background: #d9c7a3;
+                border-radius: 999px;
+                border: 2px solid #6e472b;
+            }
+            input[type="range"].rustic-slider::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f1ece1 70%, #cbb894 100%);
+                border: 3px solid #4a2e1b;
+                cursor: pointer;
+                box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+            }
+            input[type="range"].rustic-slider::-moz-range-thumb {
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                background: #ffffff;
+                border: 3px solid #4a2e1b;
+                cursor: pointer;
+                box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+            }
+
+            /* แอนิเมชันกังหันลมวิดน้ำหมุนเมื่อปั๊มน้ำเปิด */
+            @keyframes spinWindmill {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            .windmill-spinning {
+                transform-origin: 100px 68px;
+                animation: spinWindmill 2.2s linear infinite;
+            }
+
+            /* แอนิเมชันหยดน้ำไหล */
+            @keyframes waterFlow {
+                0%, 100% { opacity: 0.2; transform: translateY(0px); }
+                50% { opacity: 1; transform: translateY(5px); }
+            }
+            .water-drop-anim {
+                animation: waterFlow 0.9s ease-in-out infinite;
+            }
+
+            /* แอนิเมชันชาวไร่โยกตัวเบาๆ */
+            @keyframes gentleSway {
+                0%, 100% { transform: rotate(-1.5deg); }
+                50% { transform: rotate(1.5deg); }
+            }
+            .farmer-sway {
+                transform-origin: bottom center;
+                animation: gentleSway 3.5s ease-in-out infinite;
+            }
+
+            /* แอนิเมชันมาสคอตบักดัม */
+            @keyframes bukdumIdle {
+                0%, 100% { transform: translateY(0px) rotate(0deg); }
+                50% { transform: translateY(-4px) rotate(1.5deg); }
+            }
+            .bukdum-idle {
+                animation: bukdumIdle 2.4s ease-in-out infinite;
+            }
+
+            @keyframes bukdumWhipped {
+                0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+                15% { transform: translate(-14px, -12px) rotate(-14deg) scale(0.92, 1.08); }
+                35% { transform: translate(12px, -6px) rotate(11deg) scale(1.06, 0.94); }
+                55% { transform: translate(-8px, -3px) rotate(-7deg) scale(0.97, 1.03); }
+                75% { transform: translate(5px, 0px) rotate(4deg) scale(1.02, 0.98); }
+                100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            }
+            .bukdum-whipped {
+                animation: bukdumWhipped 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            @keyframes whipSlashAnim {
+                0% { opacity: 0; transform: translate(35px, -35px) rotate(25deg) scale(0.5); }
+                30% { opacity: 1; transform: translate(0px, 0px) rotate(-10deg) scale(1.15); }
+                70% { opacity: 1; transform: translate(-5px, 5px) rotate(-15deg) scale(1); }
+                100% { opacity: 0; transform: translate(-15px, 15px) rotate(-20deg) scale(0.8); }
+            }
+            .whip-slash-active {
+                animation: whipSlashAnim 0.55s ease-out forwards;
+            }
+
+            @keyframes sweatDropAnim {
+                0% { opacity: 1; transform: translateY(0) scale(1); }
+                100% { opacity: 0; transform: translateY(18px) scale(0.6); }
+            }
+            .sweat-drop {
+                animation: sweatDropAnim 1.1s ease-in infinite;
+            }
+
+            /* ตราประทับหมึกในสมุดบัญชี */
+            .ink-stamp {
+                border: 2.5px solid currentColor;
+                border-radius: 0.5rem;
+                padding: 2px 10px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                transform: rotate(-2deg);
+                display: inline-block;
+            }
+        </style>
+    </head>
+    <body class="p-3 sm:p-5 md:p-7">
+
+        <!-- Toast Notification Container (ขยับขึ้นด้านบนขวาเพื่อไม่ให้บังมาสคอตบักดัมมุมขวาล่าง) -->
+        <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+        <!-- =========================================================================
+            มาสคอตประจำฟาร์ม "บักดัม" (Interactive Mascot + Whip Reaction มุมขวาล่าง)
+            ========================================================================= -->
+        <div id="bukdum-widget" class="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end max-w-[330px] sm:max-w-[380px] select-none">
+            
+            <!-- กล่องคำพูดของบักดัม (Speech Bubble) -->
+            <div id="bukdum-bubble" class="relative bg-[#fffdf7] border-3 border-[#4a2e1b] rounded-2xl p-3.5 mb-2 shadow-[0_8px_20px_rgba(44,25,12,0.35)] transition-all duration-200">
+                <div class="flex items-center justify-between gap-2 border-b border-[#d6c39c] pb-1.5 mb-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="bg-[#4a2e1b] text-amber-200 text-[11px] font-bold px-2 py-0.5 rounded-full">บักดัม • คนเฝ้าไร่</span>
+                        <span id="bukdum-mood-tag" class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">พร้อมรับใช้เจ้านาย</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <!-- ปุ่มเปิด/ปิดเสียงฟาดแส้ -->
+                        <button type="button" id="btn-whip-sound" onclick="toggleWhipSound(event)" title="เปิด/ปิดเสียงเอฟเฟกต์"
+                                class="text-xs bg-[#efe4ce] hover:bg-[#e2d0ad] border border-[#8c5e3c] rounded-lg px-1.5 py-0.5 cursor-pointer font-bold text-[#4a2e1b]">
+                            🔊
+                        </button>
+                        <!-- ปุ่มซ่อน/ขยายกล่องคำพูด -->
+                        <button type="button" onclick="toggleBukdumBubble(event)" title="ย่อ/ขยายคำพูด"
+                                class="text-xs bg-[#efe4ce] hover:bg-[#e2d0ad] border border-[#8c5e3c] rounded-lg px-1.5 py-0.5 cursor-pointer font-bold text-[#4a2e1b]">
+                            _
+                        </button>
+                    </div>
+                </div>
+                <p id="bukdum-speech" class="text-xs sm:text-sm font-semibold text-[#382415] leading-relaxed">
+                    สวัสดีครับเจ้านาย! บักดัมรายงานตัวพร้อมเฝ้าไร่ฝ้ายและบอร์ด ESP32 แล้วครับ เจ้านายลองกดตั้งค่าหรือคลิกที่ตัวบักดัมได้เลยครับ!
+                </p>
+                <div class="mt-1.5 flex items-center justify-between text-[11px] text-[#7c5132] font-bold">
+                    <span>💡 คลิกที่ตัวบักดัมเพื่อหวดแส้เร่งงาน!</span>
+                    <span id="whip-counter" class="bg-amber-100 border border-amber-400 px-1.5 py-0.2 rounded text-amber-950">โดนหวด: 0 ครั้ง</span>
+                </div>
+                <!-- หางกล่องคำพูดชี้ลงหาตัวบักดัม -->
+                <div class="w-4 h-4 bg-[#fffdf7] border-r-3 border-b-3 border-[#4a2e1b] transform rotate-45 absolute -bottom-2 right-12"></div>
+            </div>
+
+            <!-- โลโก้/ตัวละครการ์ตูน SVG "บักดัม" คลิกได้ -->
+            <div id="bukdum-avatar-btn" onclick="whipBukdum()" role="button" tabindex="0" title="คลิกเพื่อหวดแส้สั่งงานบักดัม!"
+                class="relative cursor-pointer group focus:outline-none">
+                
+                <!-- เอฟเฟกต์แส้ฟาด + เสียงการ์ตูน "เพียะ! CRACK!" (ซ่อนไว้จนกว่าจะคลิก) -->
+                <div id="whip-fx-layer" class="hidden pointer-events-none absolute -top-10 -left-14 z-20">
+                    <svg class="w-40 h-32" viewBox="0 0 180 140">
+                        <!-- เส้นแส้ตวัดโค้ง -->
+                        <path d="M165,15 C115,5 75,35 45,85 C30,105 15,95 25,75" fill="none" stroke="#3e2009" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M165,15 C115,5 75,35 45,85" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="4 3"/>
+                        <!-- ประกายดาวแฉกตอนแส้กระทบ -->
+                        <polygon points="35,55 43,72 62,68 48,82 60,98 42,90 32,106 31,87 12,86 29,76" fill="#facc15" stroke="#b91c1c" stroke-width="2.5"/>
+                        <text x="42" y="46" font-family="'Chonburi', sans-serif" font-size="22" font-weight="bold" fill="#dc2626" stroke="#ffffff" stroke-width="4" paint-order="stroke" transform="rotate(-12 42 46)">เพียะ!</text>
+                        <text x="58" y="118" font-family="'Rye', serif" font-size="14" font-weight="bold" fill="#991b1b" stroke="#fef08a" stroke-width="3" paint-order="stroke">CRACK!</text>
+                    </svg>
+                </div>
+
+                <!-- วงกลมโลโก้มาสคอตบักดัม -->
+                <div id="bukdum-character" class="bukdum-idle w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-b from-[#f7ebd2] to-[#d9be8c] border-4 border-[#4a2e1b] shadow-[0_8px_20px_rgba(44,25,12,0.45)] group-hover:scale-105 transition-transform overflow-visible flex items-center justify-center">
+                    <svg class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible" viewBox="0 0 140 140">
+                        <!-- เงาพื้น -->
+                        <ellipse cx="70" cy="128" rx="42" ry="8" fill="rgba(56,36,21,0.25)"/>
+
+                        <!-- กระสอบปุยฝ้ายข้างหลังบักดัม -->
+                        <path d="M92,76 Q124,74 126,112 Q108,122 88,114 Z" fill="#d6c39c" stroke="#4a2e1b" stroke-width="2.5"/>
+                        <circle cx="106" cy="72" r="9" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                        <circle cx="116" cy="76" r="8" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                        <circle cx="98" cy="76" r="7.5" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+
+                        <!-- ลำตัวและชุดเอี๊ยมยีนส์คนงานไร่ฝ้าย -->
+                        <path d="M40,84 Q70,78 100,84 L106,124 L34,124 Z" fill="#2b445e" stroke="#182738" stroke-width="2.5"/>
+                        <!-- สายเอี๊ยมและกระดุมทองเหลือง -->
+                        <rect x="47" y="80" width="9" height="22" rx="2" fill="#3b5b7d" stroke="#182738" stroke-width="2"/>
+                        <rect x="84" y="80" width="9" height="22" rx="2" fill="#3b5b7d" stroke="#182738" stroke-width="2"/>
+                        <circle cx="51.5" cy="96" r="3" fill="#fbbf24"/>
+                        <circle cx="88.5" cy="96" r="3" fill="#fbbf24"/>
+                        <!-- กระเป๋าหน้าเอี๊ยมมีปุยฝ้ายโผล่ -->
+                        <rect x="58" y="100" width="24" height="16" rx="3" fill="#22364b" stroke="#182738" stroke-width="2"/>
+                        <circle cx="66" cy="99" r="5" fill="#ffffff"/>
+                        <circle cx="74" cy="99" r="5" fill="#ffffff"/>
+
+                        <!-- มือสองข้าง -->
+                        <circle cx="34" cy="104" r="8" fill="#6f4122" stroke="#382415" stroke-width="2"/>
+                        <circle cx="106" cy="104" r="8" fill="#6f4122" stroke="#382415" stroke-width="2"/>
+
+                        <!-- ใบหน้าบักดัม -->
+                        <circle cx="70" cy="56" r="27" fill="#734323" stroke="#382415" stroke-width="2.5"/>
+                        <!-- หูสองข้าง -->
+                        <circle cx="42" cy="58" r="6" fill="#734323" stroke="#382415" stroke-width="2"/>
+                        <circle cx="98" cy="58" r="6" fill="#734323" stroke="#382415" stroke-width="2"/>
+
+                        <!-- สีหน้าแบบที่ 1: ปกติ / ยิ้มสู้ (face-normal) -->
+                        <g id="face-normal">
+                            <!-- ตาขาวและตาดำกลมโต -->
+                            <circle cx="60" cy="52" r="5.5" fill="#ffffff" stroke="#2c190c" stroke-width="1.5"/>
+                            <circle cx="80" cy="52" r="5.5" fill="#ffffff" stroke="#2c190c" stroke-width="1.5"/>
+                            <circle cx="61" cy="52" r="2.8" fill="#1a0f07"/>
+                            <circle cx="81" cy="52" r="2.8" fill="#1a0f07"/>
+                            <circle cx="62" cy="50.5" r="1" fill="#ffffff"/>
+                            <circle cx="82" cy="50.5" r="1" fill="#ffffff"/>
+                            <!-- คิ้ว -->
+                            <path d="M54,44 Q60,41 66,44" fill="none" stroke="#2c190c" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M74,44 Q80,41 86,44" fill="none" stroke="#2c190c" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- รอยยิ้มกว้างเห็นฟันขาว -->
+                            <path d="M57,64 Q70,76 83,64 Z" fill="#ffffff" stroke="#2c190c" stroke-width="2"/>
+                        </g>
+
+                        <!-- สีหน้าแบบที่ 2: เหงื่อตก / ร้อน / ทำงานหนัก (face-sweat) -->
+                        <g id="face-sweat" class="hidden">
+                            <circle cx="60" cy="53" r="5.5" fill="#ffffff" stroke="#2c190c" stroke-width="1.5"/>
+                            <circle cx="80" cy="53" r="5.5" fill="#ffffff" stroke="#2c190c" stroke-width="1.5"/>
+                            <circle cx="60" cy="54" r="2.5" fill="#1a0f07"/>
+                            <circle cx="80" cy="54" r="2.5" fill="#1a0f07"/>
+                            <!-- คิ้วตก -->
+                            <path d="M53,46 L65,43" stroke="#2c190c" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M87,46 L75,43" stroke="#2c190c" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- ปากหยักเหนื่อยหอบ -->
+                            <path d="M58,68 Q64,63 70,68 Q76,73 82,68" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- หยดเหงื่อไหล -->
+                            <path class="sweat-drop" d="M92,42 Q97,50 92,55 Q87,50 92,42 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1"/>
+                            <path class="sweat-drop" d="M48,46 Q52,53 48,57 Q44,53 48,46 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1"/>
+                        </g>
+
+                        <!-- สีหน้าแบบที่ 3: โดนแซ่ตี! ตาหยี > < ร้องจ๊าก! (face-whipped) -->
+                        <g id="face-whipped" class="hidden">
+                            <!-- ตาหยี > < -->
+                            <path d="M54,47 L64,52 L54,57" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M86,47 L76,52 L86,57" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- ปากอ้ากว้างร้องจ๊าก -->
+                            <ellipse cx="70" cy="68" rx="10" ry="8" fill="#991b1b" stroke="#ffffff" stroke-width="2"/>
+                            <path d="M64,72 Q70,67 76,72" fill="#f87171"/>
+                            <!-- น้ำตาและเหงื่อกระเด็น -->
+                            <path d="M44,50 L33,44 M43,56 L31,58 M96,50 L107,44 M97,56 L109,58" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- หมวกฟางชาวไร่ใบใหญ่ของบักดัม -->
+                        <ellipse cx="70" cy="34" rx="46" ry="10" fill="#e6b85c" stroke="#5c3d1e" stroke-width="2.5"/>
+                        <path d="M44,34 Q47,8 70,8 Q93,8 96,34 Z" fill="#f3cd7a" stroke="#5c3d1e" stroke-width="2.5"/>
+                        <!-- ผ้าคาดหมวกสีแดง -->
+                        <path d="M44,28 Q70,33 96,28" fill="none" stroke="#b91c1c" stroke-width="4.5"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Container -->
+        <div class="max-w-7xl mx-auto space-y-6">
+
+            <!-- =====================================================================
+                ส่วนเชื่อมต่อฐานข้อมูล Supabase (Connection Bar ด้านบนสุด)
+                ===================================================================== -->
+            <section class="wood-frame rounded-2xl p-4 sm:p-5 text-amber-50">
+                <!-- หมุดตอกตะปู SVG ประดับมุมไม้ -->
+                <svg class="w-4 h-4 absolute top-2.5 left-2.5 text-amber-200/70" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#3a281c" stroke="#a68a64" stroke-width="2"/><line x1="6" y1="10" x2="14" y2="10" stroke="#a68a64" stroke-width="1.5"/></svg>
+                <svg class="w-4 h-4 absolute top-2.5 right-2.5 text-amber-200/70" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#3a281c" stroke="#a68a64" stroke-width="2"/><line x1="10" y1="6" x2="10" y2="14" stroke="#a68a64" stroke-width="1.5"/></svg>
+
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-amber-900/80 border-2 border-amber-400/50 p-2.5 rounded-xl shrink-0">
+                            <svg class="w-7 h-7 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-amber-100">ตั้งค่าการเชื่อมต่อฐานข้อมูล Supabase</h2>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span id="conn-dot" class="w-3 h-3 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span id="conn-status-text" class="text-xs sm:text-sm font-medium text-amber-200">กำลังใช้งานโหมดทดสอบจำลอง</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ฟอร์มกรอก URL และ Key -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 flex-1 lg:justify-end">
+                        <input type="text" id="sb-url" placeholder="Supabase Project URL (เช่น https://xxxx.supabase.co)"
+                            class="ledger-input px-3 py-2 text-sm w-full lg:w-64" />
+                        <input type="password" id="sb-key" placeholder="Supabase Anon Public Key"
+                            class="ledger-input px-3 py-2 text-sm w-full lg:w-60" />
+                        <button type="button" onclick="connectSupabase()" class="btn-denim px-4 py-2 rounded-xl text-sm font-bold cursor-pointer whitespace-nowrap">
+                            เชื่อมต่อ Supabase
+                        </button>
+                        <button type="button" id="btn-toggle-mock" onclick="toggleMockMode()" class="bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-900 px-3.5 py-2 rounded-xl text-sm font-bold cursor-pointer whitespace-nowrap transition">
+                            โหมดทดสอบออฟไลน์ (Mock Mode)
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================================
+                ป้ายหัวเรื่องหลักสไตล์ป้ายไม้แกะสลักทองเหลืองวินเทจ + ภาพประกอบการ์ตูน
+                ===================================================================== -->
+            <header class="ledger-card rounded-3xl p-5 sm:p-7 overflow-hidden">
+                <!-- ดอกปุยฝ้ายประดับมุม -->
+                <div class="hidden sm:block absolute -top-2 -left-2 opacity-90 pointer-events-none">
+                    <svg class="w-16 h-16" viewBox="0 0 80 80">
+                        <path d="M22,58 Q30,45 40,55 Q50,45 58,58 Q40,68 22,58 Z" fill="#5c4028"/>
+                        <circle cx="30" cy="38" r="14" fill="#ffffff" stroke="#d8cfc0" stroke-width="2"/>
+                        <circle cx="50" cy="38" r="14" fill="#ffffff" stroke="#d8cfc0" stroke-width="2"/>
+                        <circle cx="40" cy="25" r="15" fill="#ffffff" stroke="#d8cfc0" stroke-width="2"/>
+                        <circle cx="40" cy="42" r="13" fill="#fdfbf7"/>
+                    </svg>
+                </div>
+
+                <div class="flex flex-col lg:flex-row items-center justify-between gap-6">
+                    <div class="text-center lg:text-left space-y-3 flex-1 z-10">
+                        <div class="denim-banner inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
+                            <span>สมุดบัญชีไร่ฝ้ายและระบบเกษตรอัจฉริยะ</span>
+                            <span class="bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full text-xs font-bold">Supabase Cloud</span>
+                        </div>
+
+                        <!-- ป้ายไม้สักกรอบทองเหลืองแกะสลักตัวอักษรนูน 3 มิติ (แก้ปัญหาฟอนต์ดูง่อย) -->
+                        <div class="signboard-plank rounded-2xl px-5 py-4 sm:px-7 sm:py-5">
+                            <!-- หมุดทองเหลือง 4 มุมป้าย -->
+                            <span class="w-3 h-3 rounded-full bg-amber-300 border-2 border-amber-900 absolute top-2.5 left-2.5 shadow"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-300 border-2 border-amber-900 absolute top-2.5 right-2.5 shadow"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-300 border-2 border-amber-900 absolute bottom-2.5 left-2.5 shadow"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-300 border-2 border-amber-900 absolute bottom-2.5 right-2.5 shadow"></span>
+
+                            <h1 class="leading-tight">
+                                <span class="hero-title-th block text-2xl sm:text-4xl xl:text-[42px]">
+                                    แผงควบคุมฟาร์มอัจฉริยะ
+                                </span>
+                                <span class="hero-title-en block text-lg sm:text-2xl xl:text-[26px] mt-1.5">
+                                    (Virtual ESP32 Dashboard)
+                                </span>
+                            </h1>
+                        </div>
+
+                        <p class="text-sm sm:text-base text-[#5c3d24] font-medium">
+                            ระบบจำลองการส่งค่าเซนเซอร์จากบอร์ด ESP32 การสั่งงานอุปกรณ์ควบคุม และการบันทึกข้อมูลลงฐานข้อมูลคลาวด์แบบเรียลไทม์
+                        </p>
+                        <!-- แถบสถิติย่อ -->
+                        <div class="flex flex-wrap justify-center lg:justify-start gap-3 pt-1">
+                            <div class="bg-[#efe4ce] border-2 border-[#8c5e3c] rounded-xl px-3.5 py-1.5 flex items-center gap-2">
+                                <span class="text-xs font-bold text-[#6e472b]">โรงเรือนทั้งหมด:</span>
+                                <span id="stat-greenhouses" class="text-base font-bold text-[#2b445e]">0</span>
+                            </div>
+                            <div class="bg-[#efe4ce] border-2 border-[#8c5e3c] rounded-xl px-3.5 py-1.5 flex items-center gap-2">
+                                <span class="text-xs font-bold text-[#6e472b]">อุปกรณ์ในระบบ:</span>
+                                <span id="stat-devices" class="text-base font-bold text-[#2b445e]">0</span>
+                            </div>
+                            <div class="bg-[#efe4ce] border-2 border-[#8c5e3c] rounded-xl px-3.5 py-1.5 flex items-center gap-2">
+                                <span class="text-xs font-bold text-[#6e472b]">บันทึกเซนเซอร์:</span>
+                                <span id="stat-sensors" class="text-base font-bold text-emerald-800">0</span>
+                            </div>
+                            <div class="bg-[#efe4ce] border-2 border-[#8c5e3c] rounded-xl px-3.5 py-1.5 flex items-center gap-2">
+                                <span class="text-xs font-bold text-[#6e472b]">คำสั่งควบคุม:</span>
+                                <span id="stat-actuators" class="text-base font-bold text-amber-800">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ภาพการ์ตูน SVG ชาวไร่สวมหมวกฟางถือตะกร้าปุยฝ้ายข้างบอร์ด ESP32 -->
+                    <div class="shrink-0 bg-[#f4ead5] border-2 border-[#8c5e3c] rounded-2xl p-3 shadow-inner">
+                        <svg class="w-64 sm:w-72 h-40" viewBox="0 0 300 165" xmlns="http://www.w3.org/2000/svg">
+                            <!-- ท้องฟ้าและเนินดินไร่ฝ้าย -->
+                            <rect x="0" y="0" width="300" height="165" rx="14" fill="#e9dec4"/>
+                            <path d="M0,125 Q80,108 160,122 T300,118 L300,165 L0,165 Z" fill="#8b6b43"/>
+                            <path d="M0,138 Q110,128 210,140 T300,135 L300,165 L0,165 Z" fill="#6b4e2e"/>
+
+                            <!-- พุ่มต้นฝ้ายและปุยฝ้ายขาวฟู -->
+                            <g transform="translate(22, 92)">
+                                <path d="M18,38 L18,12 M18,24 L6,14 M18,20 L30,10" stroke="#4d6b3c" stroke-width="3.5" stroke-linecap="round"/>
+                                <circle cx="6" cy="12" r="7" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                                <circle cx="18" cy="8" r="8" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                                <circle cx="30" cy="10" r="7" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                            </g>
+
+                            <!-- ตัวละครการ์ตูนชาวไร่สวมหมวกฟาง -->
+                            <g class="farmer-sway" transform="translate(88, 22)">
+                                <!-- ลำตัวเสื้อเชิ้ตลายสก๊อตและเอี๊ยมยีนส์ -->
+                                <rect x="24" y="58" width="36" height="46" rx="10" fill="#d97736" stroke="#382415" stroke-width="2"/>
+                                <path d="M26,72 L58,72 L60,108 L24,108 Z" fill="#2b445e" stroke="#1b2c3d" stroke-width="2"/>
+                                <line x1="32" y1="58" x2="32" y2="74" stroke="#2b445e" stroke-width="5"/>
+                                <line x1="52" y1="58" x2="52" y2="74" stroke="#2b445e" stroke-width="5"/>
+                                <circle cx="32" cy="74" r="2.5" fill="#fbbf24"/>
+                                <circle cx="52" cy="74" r="2.5" fill="#fbbf24"/>
+
+                                <!-- ศีรษะและรอยยิ้มอารมณ์ดี -->
+                                <circle cx="42" cy="38" r="18" fill="#8d5524" stroke="#382415" stroke-width="2"/>
+                                <!-- ตาและรอยยิ้ม -->
+                                <circle cx="36" cy="36" r="2.3" fill="#1f1209"/>
+                                <circle cx="48" cy="36" r="2.3" fill="#1f1209"/>
+                                <path d="M35,44 Q42,51 49,44" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+
+                                <!-- หมวกฟางชาวไร่ -->
+                                <ellipse cx="42" cy="24" rx="30" ry="7" fill="#e6b85c" stroke="#5c3d1e" stroke-width="2"/>
+                                <path d="M25,24 Q27,6 42,6 Q57,6 59,24 Z" fill="#f0c975" stroke="#5c3d1e" stroke-width="2"/>
+                                <path d="M25,20 Q42,23 59,20" fill="none" stroke="#b91c1c" stroke-width="3"/>
+
+                                <!-- แขนถือตะกร้าสานใส่ปุยฝ้ายเต็มตะกร้า -->
+                                <path d="M24,66 Q8,76 16,88" fill="none" stroke="#8d5524" stroke-width="6" stroke-linecap="round"/>
+                                <path d="M60,66 Q76,76 68,88" fill="none" stroke="#8d5524" stroke-width="6" stroke-linecap="round"/>
+                                <!-- ปุยฝ้ายล้นตะกร้า -->
+                                <circle cx="32" cy="82" r="9" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                                <circle cx="43" cy="80" r="10" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                                <circle cx="53" cy="83" r="8.5" fill="#ffffff" stroke="#cbb894" stroke-width="1.5"/>
+                                <!-- ตะกร้าหวาย -->
+                                <path d="M20,84 L64,84 L58,106 L26,106 Z" fill="#c48f47" stroke="#4a2e1b" stroke-width="2"/>
+                                <line x1="23" y1="91" x2="61" y2="91" stroke="#6e472b" stroke-width="1.5"/>
+                                <line x1="25" y1="98" x2="59" y2="98" stroke="#6e472b" stroke-width="1.5"/>
+                            </g>
+
+                            <!-- บอร์ดไมโครคอนโทรลเลอร์ ESP32 ตั้งอยู่บนเสาไม้ข้างแปลง -->
+                            <g transform="translate(192, 46)">
+                                <rect x="34" y="64" width="10" height="42" fill="#5c3a21" stroke="#2e1a0d" stroke-width="1.5"/>
+                                <!-- แผ่นวงจร PCB สีน้ำเงินเข้ม -->
+                                <rect x="8" y="10" width="62" height="58" rx="6" fill="#1e3a5f" stroke="#0f172a" stroke-width="2"/>
+                                <!-- ชิปโลหะ ESP32 -->
+                                <rect x="23" y="20" width="32" height="28" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                                <text x="39" y="37" font-size="8" font-weight="bold" text-anchor="middle" fill="#1e293b">ESP32</text>
+                                <!-- ขา GPIO -->
+                                <g fill="#fbbf24">
+                                    <rect x="12" y="18" width="5" height="3"/><rect x="12" y="25" width="5" height="3"/>
+                                    <rect x="12" y="32" width="5" height="3"/><rect x="12" y="39" width="5" height="3"/>
+                                    <rect x="12" y="46" width="5" height="3"/><rect x="12" y="53" width="5" height="3"/>
+                                    <rect x="61" y="18" width="5" height="3"/><rect x="61" y="25" width="5" height="3"/>
+                                    <rect x="61" y="32" width="5" height="3"/><rect x="61" y="39" width="5" height="3"/>
+                                    <rect x="61" y="46" width="5" height="3"/><rect x="61" y="53" width="5" height="3"/>
+                                </g>
+                                <!-- ไฟสถานะ LED บนบอร์ด -->
+                                <circle cx="24" cy="57" r="3" fill="#22c55e"/>
+                                <circle cx="34" cy="57" r="3" fill="#ef4444"/>
+                                <!-- คลื่นสัญญาณ Wi-Fi -->
+                                <path d="M31,5 Q39,-2 47,5" fill="none" stroke="#2b445e" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M26,1 Q39,-9 52,1" fill="none" stroke="#2b445e" stroke-width="2" stroke-linecap="round"/>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </header>
+
+            <!-- =====================================================================
+                ส่วนที่ 1: จัดการข้อมูลตั้งต้น (Master Data)
+                ===================================================================== -->
+            <section class="space-y-4">
+                <div class="wood-frame rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-amber-50">
+                    <div class="flex items-center gap-3">
+                        <span class="bg-amber-300 text-amber-950 font-bold px-3 py-1 rounded-lg text-sm">ส่วนที่ 1</span>
+                        <h2 class="text-lg sm:text-xl font-bold">จัดการข้อมูลตั้งต้น (Master Data)</h2>
+                    </div>
+                    <span class="text-xs sm:text-sm text-amber-200">บันทึกข้อมูลโรงเรือน (greenhouses) และอุปกรณ์ (devices)</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- ฟอร์ม 1.1: เพิ่มโรงเรือนใหม่ (greenhouses) -->
+                    <div class="ledger-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-[#cbb894] pb-3 mb-4">
+                                <h3 class="text-lg font-bold text-[#3b2210] flex items-center gap-2">
+                                    <svg class="w-6 h-6 text-[#2b445e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                                    </svg>
+                                    <span>เพิ่มโรงเรือนใหม่</span>
+                                </h3>
+                                <span class="text-xs font-bold bg-[#e6d7b9] text-[#5c3d24] px-2.5 py-1 rounded-md border border-[#b59c72]">ตาราง: greenhouses</span>
+                            </div>
+
+                            <form id="form-greenhouse" onsubmit="handleAddGreenhouse(event)" class="space-y-4">
+                                <div>
+                                    <label for="gh-name" class="block text-sm font-bold mb-1">ชื่อโรงเรือน <span class="text-red-700">*</span></label>
+                                    <input type="text" id="gh-name" required placeholder="เช่น โรงเรือนไร่ฝ้ายแปลงที่ 1" class="ledger-input w-full px-3.5 py-2.5 text-sm" />
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="gh-plant" class="block text-sm font-bold mb-1">ชนิดพืชที่ปลูก <span class="text-red-700">*</span></label>
+                                        <input type="text" id="gh-plant" required placeholder="เช่น ฝ้าย, มันเทศญี่ปุ่น" class="ledger-input w-full px-3.5 py-2.5 text-sm" />
+                                    </div>
+                                    <div>
+                                        <label for="gh-area" class="block text-sm font-bold mb-1">ขนาดพื้นที่ (ตร.ม.) <span class="text-red-700">*</span></label>
+                                        <input type="number" id="gh-area" step="0.01" min="1" required placeholder="เช่น 120.50" class="ledger-input w-full px-3.5 py-2.5 text-sm" />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="gh-status" class="block text-sm font-bold mb-1">สถานะการใช้งาน <span class="text-red-700">*</span></label>
+                                    <select id="gh-status" required class="ledger-input w-full px-3.5 py-2.5 text-sm font-medium">
+                                        <option value="active">active (เปิดใช้งานปกติ)</option>
+                                        <option value="maintenance">maintenance (กำลังบำรุงรักษา)</option>
+                                        <option value="inactive">inactive (ปิดใช้งานชั่วคราว)</option>
+                                    </select>
+                                </div>
+
+                                <div class="pt-2">
+                                    <button type="submit" class="btn-wood w-full py-3 rounded-xl font-bold text-sm sm:text-base cursor-pointer flex items-center justify-center gap-2">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                        <span>บันทึกโรงเรือน</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- รายการโรงเรือนที่มีอยู่ในระบบ -->
+                        <div class="mt-6 pt-4 border-t-2 border-dashed border-[#b59c72]">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-[#6e472b] mb-2.5">รายชื่อโรงเรือนในระบบปัจจุบัน</h4>
+                            <div id="greenhouse-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-44 overflow-y-auto pr-1">
+                                <!-- แสดงการ์ดโรงเรือนด้วย JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ฟอร์ม 1.2: เพิ่มอุปกรณ์ (devices) -->
+                    <div class="ledger-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-[#cbb894] pb-3 mb-4">
+                                <h3 class="text-lg font-bold text-[#3b2210] flex items-center gap-2">
+                                    <svg class="w-6 h-6 text-[#2b445e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                    </svg>
+                                    <span>เพิ่มอุปกรณ์</span>
+                                </h3>
+                                <span class="text-xs font-bold bg-[#e6d7b9] text-[#5c3d24] px-2.5 py-1 rounded-md border border-[#b59c72]">ตาราง: devices</span>
+                            </div>
+
+                            <form id="form-device" onsubmit="handleAddDevice(event)" class="space-y-4">
+                                <div>
+                                    <label for="dev-gh-id" class="block text-sm font-bold mb-1">เลือกโรงเรือนที่ติดตั้ง <span class="text-red-700">*</span></label>
+                                    <select id="dev-gh-id" required class="ledger-input w-full px-3.5 py-2.5 text-sm font-medium">
+                                        <option value="">-- กรุณาเลือกโรงเรือน --</option>
+                                    </select>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="dev-name" class="block text-sm font-bold mb-1">ชื่ออุปกรณ์ <span class="text-red-700">*</span></label>
+                                        <input type="text" id="dev-name" required placeholder="เช่น บอร์ด ESP32 โซน A, ปั๊มน้ำหลัก" class="ledger-input w-full px-3.5 py-2.5 text-sm" />
+                                    </div>
+                                    <div>
+                                        <label for="dev-type" class="block text-sm font-bold mb-1">ประเภทอุปกรณ์ <span class="text-red-700">*</span></label>
+                                        <select id="dev-type" required class="ledger-input w-full px-3.5 py-2.5 text-sm font-medium">
+                                            <option value="hybrid">hybrid (เซนเซอร์และตัวควบคุม)</option>
+                                            <option value="sensor">sensor (อุปกรณ์ตรวจวัดค่า)</option>
+                                            <option value="actuator">actuator (อุปกรณ์สั่งงาน/ปั๊ม/ไฟ)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="dev-gpio" class="block text-sm font-bold mb-1">หมายเลขขา GPIO <span class="text-red-700">*</span></label>
+                                        <input type="text" id="dev-gpio" required placeholder="เช่น GPIO 4, GPIO 16, GPIO 25" class="ledger-input w-full px-3.5 py-2.5 text-sm" />
+                                    </div>
+                                    <div>
+                                        <label for="dev-date" class="block text-sm font-bold mb-1">วันที่ติดตั้ง <span class="text-red-700">*</span></label>
+                                        <input type="date" id="dev-date" required class="ledger-input w-full px-3.5 py-2.5 text-sm" />
+                                    </div>
+                                </div>
+
+                                <div class="pt-2">
+                                    <button type="submit" class="btn-denim w-full py-3 rounded-xl font-bold text-sm sm:text-base cursor-pointer flex items-center justify-center gap-2">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                        <span>บันทึกอุปกรณ์</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- รายการอุปกรณ์ที่มีอยู่ในระบบ -->
+                        <div class="mt-6 pt-4 border-t-2 border-dashed border-[#b59c72]">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-[#6e472b] mb-2.5">รายชื่ออุปกรณ์ที่ติดตั้งในระบบปัจจุบัน</h4>
+                            <div id="device-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-44 overflow-y-auto pr-1">
+                                <!-- แสดงการ์ดอุปกรณ์ด้วย JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================================
+                ส่วนที่ 2 และ ส่วนที่ 3 (Telemetry & Control)
+                ===================================================================== -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <!-- =================================================================
+                    ส่วนที่ 2: จำลองการส่งค่าเซนเซอร์ (Telemetry / INSERT -> sensor_logs)
+                    ================================================================= -->
+                <section class="space-y-4">
+                    <div class="wood-frame rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-amber-50">
+                        <div class="flex items-center gap-3">
+                            <span class="bg-emerald-300 text-emerald-950 font-bold px-3 py-1 rounded-lg text-sm">ส่วนที่ 2</span>
+                            <h2 class="text-lg sm:text-xl font-bold">จำลองการส่งค่าเซนเซอร์ (Telemetry)</h2>
+                        </div>
+                        <span class="text-xs font-semibold bg-amber-950/70 px-2.5 py-1 rounded-md border border-amber-500/40">INSERT &rarr; sensor_logs</span>
+                    </div>
+
+                    <div class="ledger-card rounded-2xl p-5 sm:p-6 space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-[#cbb894] pb-4">
+                            <div class="flex-1">
+                                <label for="sensor-device-id" class="block text-sm font-bold mb-1">เลือกอุปกรณ์เซนเซอร์ <span class="text-red-700">*</span></label>
+                                <select id="sensor-device-id" class="ledger-input w-full px-3.5 py-2.5 text-sm font-semibold">
+                                    <option value="">-- กรุณาเลือกอุปกรณ์ --</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="randomizeSensorValues()" class="bg-[#efe4ce] hover:bg-[#e3d2b0] text-[#3b2210] border-2 border-[#6e472b] px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer flex items-center justify-center gap-2 transition shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                <span>สุ่มค่าจำลอง (Randomize)</span>
+                            </button>
+                        </div>
+
+                        <!-- แถบเลื่อนค่าเซนเซอร์ทั้ง 4 ค่า -->
+                        <div class="space-y-4">
+                            <!-- 1. อุณหภูมิ -->
+                            <div class="bg-[#f5ebd6]/90 border-2 border-[#bfa67a] rounded-xl p-3.5">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="slider-temp" class="text-sm font-bold flex items-center gap-2">
+                                        <span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span>
+                                        <span>อุณหภูมิ (Temperature)</span>
+                                    </label>
+                                    <span class="bg-white border-2 border-[#8c5e3c] px-3 py-0.5 rounded-lg font-bold text-red-800 text-base">
+                                        <span id="val-temp">28.50</span> °C
+                                    </span>
+                                </div>
+                                <input type="range" id="slider-temp" min="0" max="50" step="0.01" value="28.50" oninput="updateSensorUI()" class="rustic-slider w-full" />
+                                <div class="flex justify-between text-xs text-[#6e472b] font-semibold mt-1">
+                                    <span>0.00 °C</span>
+                                    <span>25.00 °C</span>
+                                    <span>50.00 °C</span>
+                                </div>
+                            </div>
+
+                            <!-- 2. ความชื้นสัมพัทธ์ -->
+                            <div class="bg-[#f5ebd6]/90 border-2 border-[#bfa67a] rounded-xl p-3.5">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="slider-hum" class="text-sm font-bold flex items-center gap-2">
+                                        <span class="w-3 h-3 rounded-full bg-sky-600 inline-block"></span>
+                                        <span>ความชื้น (Humidity)</span>
+                                    </label>
+                                    <span class="bg-white border-2 border-[#8c5e3c] px-3 py-0.5 rounded-lg font-bold text-sky-800 text-base">
+                                        <span id="val-hum">65.00</span> %
+                                    </span>
+                                </div>
+                                <input type="range" id="slider-hum" min="0" max="100" step="0.01" value="65.00" oninput="updateSensorUI()" class="rustic-slider w-full" />
+                                <div class="flex justify-between text-xs text-[#6e472b] font-semibold mt-1">
+                                    <span>0.00 %</span>
+                                    <span>50.00 %</span>
+                                    <span>100.00 %</span>
+                                </div>
+                            </div>
+
+                            <!-- 3. ค่าความเข้มแสง LDR -->
+                            <div class="bg-[#f5ebd6]/90 border-2 border-[#bfa67a] rounded-xl p-3.5">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="slider-ldr" class="text-sm font-bold flex items-center gap-2">
+                                        <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                                        <span>ค่าแสง LDR (0 - 4095)</span>
+                                    </label>
+                                    <span class="bg-white border-2 border-[#8c5e3c] px-3 py-0.5 rounded-lg font-bold text-amber-800 text-base">
+                                        <span id="val-ldr">2450</span>
+                                    </span>
+                                </div>
+                                <input type="range" id="slider-ldr" min="0" max="4095" step="1" value="2450" oninput="updateSensorUI()" class="rustic-slider w-full" />
+                                <div class="flex justify-between text-xs text-[#6e472b] font-semibold mt-1">
+                                    <span>0 (มืดสนิท)</span>
+                                    <span>2048</span>
+                                    <span>4095 (สว่างจ้า)</span>
+                                </div>
+                            </div>
+
+                            <!-- 4. ค่าการหมุน VR -->
+                            <div class="bg-[#f5ebd6]/90 border-2 border-[#bfa67a] rounded-xl p-3.5">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="slider-vr" class="text-sm font-bold flex items-center gap-2">
+                                        <span class="w-3 h-3 rounded-full bg-indigo-700 inline-block"></span>
+                                        <span>ค่า VR (0 - 4095)</span>
+                                    </label>
+                                    <span class="bg-white border-2 border-[#8c5e3c] px-3 py-0.5 rounded-lg font-bold text-indigo-900 text-base">
+                                        <span id="val-vr">1800</span>
+                                    </span>
+                                </div>
+                                <input type="range" id="slider-vr" min="0" max="4095" step="1" value="1800" oninput="updateSensorUI()" class="rustic-slider w-full" />
+                                <div class="flex justify-between text-xs text-[#6e472b] font-semibold mt-1">
+                                    <span>0</span>
+                                    <span>2048</span>
+                                    <span>4095</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="handleSendSensorLog()" class="btn-wood w-full py-3.5 rounded-xl font-bold text-base cursor-pointer flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                            <span>ส่งข้อมูลเซนเซอร์เข้าสู่ระบบ</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- =================================================================
+                    ส่วนที่ 3 (แผงสั่งงาน): สั่งงานอุปกรณ์ควบคุม (INSERT -> actuator_logs)
+                    ================================================================= -->
+                <section class="space-y-4">
+                    <div class="wood-frame rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-amber-50">
+                        <div class="flex items-center gap-3">
+                            <span class="bg-sky-300 text-sky-950 font-bold px-3 py-1 rounded-lg text-sm">ส่วนที่ 3</span>
+                            <h2 class="text-lg sm:text-xl font-bold">สั่งงานและดึงประวัติแสดงผล (Control & Monitoring)</h2>
+                        </div>
+                        <span class="text-xs font-semibold bg-amber-950/70 px-2.5 py-1 rounded-md border border-amber-500/40">INSERT &rarr; actuator_logs</span>
+                    </div>
+
+                    <div class="ledger-card rounded-2xl p-5 sm:p-6 space-y-5">
+                        <!-- เลือกอุปกรณ์ควบคุม -->
+                        <div class="border-b-2 border-[#cbb894] pb-4">
+                            <label for="actuator-device-id" class="block text-sm font-bold mb-1">เลือกอุปกรณ์ควบคุม <span class="text-red-700">*</span></label>
+                            <select id="actuator-device-id" class="ledger-input w-full px-3.5 py-2.5 text-sm font-semibold">
+                                <option value="">-- กรุณาเลือกอุปกรณ์ --</option>
+                            </select>
+                        </div>
+
+                        <!-- ภาพแอนิเมชันกังหันลมวิดน้ำ (ปั๊มน้ำ) และ ตะเกียงไฟ LED แบบ PWM -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- การ์ดควบคุมปั๊มน้ำ + กังหันวิดน้ำไม้โบราณ -->
+                            <div class="bg-[#f5ebd6] border-2 border-[#8c5e3c] rounded-2xl p-4 flex flex-col items-center justify-between text-center">
+                                <span class="text-sm font-bold text-[#3b2210] mb-1">สถานะการทำงาน ปั๊มน้ำ</span>
+                                
+                                <!-- SVG กังหันลมวิดน้ำไม้ -->
+                                <svg class="w-40 h-32 my-1" viewBox="0 0 200 150">
+                                    <!-- ฐานบ่อน้ำและรางไม้ -->
+                                    <rect x="20" y="122" width="160" height="18" rx="6" fill="#0284c7" opacity="0.75"/>
+                                    <path d="M75,125 L96,68 L104,68 L125,125" fill="none" stroke="#5c3a21" stroke-width="5" stroke-linejoin="round"/>
+                                    <line x1="84" y1="100" x2="116" y2="100" stroke="#5c3a21" stroke-width="4"/>
+                                    
+                                    <!-- หยดน้ำไหลเมื่อปั๊มเปิด -->
+                                    <g id="pump-water-drops" class="hidden water-drop-anim" fill="#0ea5e9">
+                                        <circle cx="52" cy="108" r="4"/>
+                                        <circle cx="44" cy="116" r="5"/>
+                                        <circle cx="60" cy="115" r="4.5"/>
+                                        <path d="M52,95 Q62,108 52,115 Q42,108 52,95 Z"/>
+                                    </g>
+
+                                    <!-- ใบพัดกังหันวิดน้ำ -->
+                                    <g id="windmill-blades">
+                                        <circle cx="100" cy="68" r="8" fill="#3b2210"/>
+                                        <!-- 4 ใบพัดไม้ -->
+                                        <rect x="96" y="16" width="8" height="46" rx="2" fill="#b47b44" stroke="#4a2e1b" stroke-width="1.5"/>
+                                        <rect x="96" y="74" width="8" height="46" rx="2" fill="#b47b44" stroke="#4a2e1b" stroke-width="1.5"/>
+                                        <rect x="48" y="64" width="46" height="8" rx="2" fill="#b47b44" stroke="#4a2e1b" stroke-width="1.5"/>
+                                        <rect x="106" y="64" width="46" height="8" rx="2" fill="#b47b44" stroke="#4a2e1b" stroke-width="1.5"/>
+                                        <circle cx="100" cy="68" r="4" fill="#fbbf24"/>
+                                    </g>
+                                </svg>
+
+                                <!-- ปุ่มสลับสถานะ เปิด / ปิด ปั๊มน้ำ -->
+                                <div class="w-full grid grid-cols-2 gap-2 mt-2">
+                                    <button type="button" id="btn-pump-on" onclick="setPumpState(1)"
+                                            class="py-2.5 px-3 rounded-xl font-bold text-sm border-2 cursor-pointer transition bg-white text-[#5c3d24] border-[#8c5e3c]">
+                                        เปิด (1)
+                                    </button>
+                                    <button type="button" id="btn-pump-off" onclick="setPumpState(0)"
+                                            class="py-2.5 px-3 rounded-xl font-bold text-sm border-2 cursor-pointer transition bg-red-800 text-white border-red-950 shadow-md">
+                                        ปิด (0)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- การ์ดปรับความสว่างไฟ LED + ตะเกียงหลอดไฟไร่ฝ้าย -->
+                            <div class="bg-[#f5ebd6] border-2 border-[#8c5e3c] rounded-2xl p-4 flex flex-col items-center justify-between text-center">
+                                <span class="text-sm font-bold text-[#3b2210] mb-1">ความสว่าง ไฟ LED (PWM)</span>
+
+                                <!-- SVG หลอดไฟ LED วินเทจที่เปล่งแสงตามค่า PWM -->
+                                <svg class="w-40 h-32 my-1" viewBox="0 0 200 150">
+                                    <!-- รัศมีแสงไฟเปลี่ยนตามค่า PWM -->
+                                    <circle id="led-glow-outer" cx="100" cy="76" r="56" fill="#facc15" opacity="0"/>
+                                    <circle id="led-glow-inner" cx="100" cy="76" r="36" fill="#fef08a" opacity="0"/>
+                                    
+                                    <!-- สายไฟและขั้วหลอดทองเหลือง -->
+                                    <line x1="100" y1="0" x2="100" y2="34" stroke="#382415" stroke-width="4"/>
+                                    <rect x="88" y="32" width="24" height="16" rx="4" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+                                    
+                                    <!-- ตัวหลอดแก้ว -->
+                                    <path id="led-bulb-glass" d="M84,48 C70,62 72,94 100,98 C128,94 130,62 116,48 Z"
+                                        fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+                                    <!-- ไส้หลอด LED -->
+                                    <path d="M93,48 L93,72 L100,66 L107,72 L107,48" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                                </svg>
+
+                                <div class="w-full space-y-1">
+                                    <div class="flex justify-between text-xs font-bold text-[#3b2210]">
+                                        <span>ระดับ PWM: <span id="val-pwm" class="text-amber-800 text-sm">0</span> / 255</span>
+                                        <span id="val-pwm-pct" class="bg-amber-200 px-2 py-0.5 rounded text-amber-950">0%</span>
+                                    </div>
+                                    <input type="range" id="slider-pwm" min="0" max="255" step="1" value="0" oninput="updatePwmUI()" class="rustic-slider w-full" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- โหมดควบคุม (control_mode) -->
+                        <div class="bg-[#f5ebd6]/90 border-2 border-[#bfa67a] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <span class="text-sm font-bold text-[#3b2210]">โหมดควบคุม (Control Mode):</span>
+                            <div class="grid grid-cols-2 gap-2.5 sm:w-64">
+                                <button type="button" id="btn-mode-manual" onclick="setControlMode('MANUAL')"
+                                        class="py-2 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer transition bg-[#2b445e] text-white border-[#152433]">
+                                    MANUAL
+                                </button>
+                                <button type="button" id="btn-mode-auto" onclick="setControlMode('AUTO')"
+                                        class="py-2 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer transition bg-white text-[#5c3d24] border-[#8c5e3c]">
+                                    AUTO
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="handleSendActuatorLog()" class="btn-denim w-full py-3.5 rounded-xl font-bold text-base cursor-pointer flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span>ส่งคำสั่งควบคุม</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =====================================================================
+                ส่วนที่ 3 (ตารางสมุดบัญชี): ดึงประวัติแสดงผลล่าสุด (SELECT)
+                ===================================================================== -->
+            <section class="space-y-4">
+                <div class="wood-frame rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-amber-50">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold">สมุดบัญชีบันทึกข้อมูลล่าสุด (Plantation Ledger Monitoring)</h2>
+                            <p class="text-xs text-amber-200">แสดงรายการล่าสุด 15 รายการจากตาราง sensor_logs และ actuator_logs</p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="refreshAllData()" class="bg-amber-300 hover:bg-amber-200 text-amber-950 border-2 border-amber-950 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 shadow transition">
+                        <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>รีเฟรชข้อมูลล่าสุด</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <!-- ตารางประวัติค่าเซนเซอร์ (sensor_logs) -->
+                    <div class="ledger-card rounded-2xl p-5 overflow-hidden">
+                        <div class="flex items-center justify-between border-b-2 border-[#8c5e3c] pb-3 mb-3">
+                            <h3 class="text-base sm:text-lg font-bold text-[#3b2210]">ประวัติค่าเซนเซอร์ (sensor_logs)</h3>
+                            <span class="ink-stamp text-xs text-emerald-900">SELECT LATEST 15</span>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-xl border-2 border-[#b59c72] bg-[#fffdf8]">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="bg-[#e6d7b9] text-[#3b2210] border-b-2 border-[#8c5e3c]">
+                                        <th class="py-2.5 px-3 font-bold">ID</th>
+                                        <th class="py-2.5 px-3 font-bold">อุปกรณ์</th>
+                                        <th class="py-2.5 px-3 font-bold">อุณหภูมิ</th>
+                                        <th class="py-2.5 px-3 font-bold">ความชื้น</th>
+                                        <th class="py-2.5 px-3 font-bold">ค่าแสง LDR</th>
+                                        <th class="py-2.5 px-3 font-bold">ค่า VR</th>
+                                        <th class="py-2.5 px-3 font-bold">เวลาที่บันทึก</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-sensor-logs" class="divide-y divide-[#dfd1b5]">
+                                    <!-- แสดงข้อมูลด้วย JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- ตารางประวัติการสั่งงาน (actuator_logs) -->
+                    <div class="ledger-card rounded-2xl p-5 overflow-hidden">
+                        <div class="flex items-center justify-between border-b-2 border-[#8c5e3c] pb-3 mb-3">
+                            <h3 class="text-base sm:text-lg font-bold text-[#3b2210]">ประวัติการสั่งงานอุปกรณ์ (actuator_logs)</h3>
+                            <span class="ink-stamp text-xs text-[#2b445e]">SELECT LATEST 15</span>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-xl border-2 border-[#b59c72] bg-[#fffdf8]">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="bg-[#e6d7b9] text-[#3b2210] border-b-2 border-[#8c5e3c]">
+                                        <th class="py-2.5 px-3 font-bold">ID</th>
+                                        <th class="py-2.5 px-3 font-bold">อุปกรณ์</th>
+                                        <th class="py-2.5 px-3 font-bold">สถานะ</th>
+                                        <th class="py-2.5 px-3 font-bold">ไฟ LED (PWM)</th>
+                                        <th class="py-2.5 px-3 font-bold">โหมดควบคุม</th>
+                                        <th class="py-2.5 px-3 font-bold">เวลาสั่งงาน</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-actuator-logs" class="divide-y divide-[#dfd1b5]">
+                                    <!-- แสดงข้อมูลด้วย JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <footer class="text-center text-xs sm:text-sm text-[#5c3d24] font-semibold pb-4">
+                แผงควบคุมฟาร์มอัจฉริยะ (Virtual ESP32 Dashboard) &bull; เชื่อมต่อฐานข้อมูลคลาวด์ Supabase (PostgreSQL)
+            </footer>
+        </div>
+
+        <!-- =========================================================================
+            JavaScript Logic: การเชื่อมต่อ Supabase, โหมดทดสอบออฟไลน์, และการจัดการข้อมูลทั้ง 3 ส่วน
+            ========================================================================= -->
+        <script>
+            // ค่าเริ่มต้นการเชื่อมต่อฐานข้อมูล Supabase จริง (บรรทัดที่ 604 - 605)
+            const DEFAULT_SUPABASE_URL = "https://brbxfyyuavnxmojjotxk.supabase.co";
+            const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_ASjYjo0b4q72eqkURz61DA_KmDuOz6H";
+
+            // สถานะระบบและตัวแปรหลัก
+            let supabaseClient = null;
+            let isMockMode = true;
+            let currentPumpState = 0;       // 0 = ปิด, 1 = เปิด
+            let currentControlMode = 'MANUAL';
+
+            // ตัวแปรสำหรับระบบมาสคอต "บักดัม"
+            let whipCount = 0;
+            let whipSoundEnabled = true;
+            let audioCtx = null;
+            let bukdumMoodTimer = null;
+            let sensorReactDebounce = null;
+
+            // คลังประโยคสุดฮาของบักดัมเวลาโดนเจ้านายเอาแส้ตี
+            const whipReactions = [
+                "เพียะ! โอ๊ยยย เจ้านายอย่าฟาดบักดัมแรงครับ บักดัมกำลังเร่งเก็บฝ้ายส่งข้อมูลเข้าคลาวด์ให้อยู่ครับ!",
+                "จ๊ากกก! เจ้านายใจเย็นๆ ครับ บักดัมไม่ได้อู้งาน บักดัมกำลังเฝ้าบอร์ด ESP32 ให้เจ้านายอยู่ครับ!",
+                "โอ๊ย เจ้านายตีบักดัมทำไมครับ บักดัมปั่นค่าเซนเซอร์จนนิ้วล็อกแล้วครับเจ้านาย!",
+                "แอ๊ก! หลังลายหมดแล้วครับเจ้านาย บักดัมยอมแล้วครับ จะรีบกด INSERT ลง Supabase เดี๋ยวนี้เลยครับ!",
+                "เพียะ! ขอบพระคุณครับเจ้านาย แส้เจ้านายทำให้บักดัมตาสว่างพร้อมทำงานต่ออีก 3 กะเลยครับ!",
+                "โอ๊ยยย! เจ้านายครับ บักดัมเป็นคนงานดีเด่นประจำไร่ฝ้ายนะครับ อย่าหวดบักดัมบ่อยสิครับเจ้านาย!"
+            ];
+
+            // ข้อมูลจำลองเริ่มต้นสำหรับโหมดทดสอบออฟไลน์ (Mock Mode)
+            let mockDB = {
+                greenhouses: [
+                    { greenhouse_id: 1, name: 'โรงเรือนฝ้ายอินทรีย์ แปลง A', plant_type: 'ฝ้าย', area_sqm: 150.00, status: 'active' },
+                    { greenhouse_id: 2, name: 'โรงเรือนมันเทศญี่ปุ่น แปลง B', plant_type: 'มันเทศญี่ปุ่น', area_sqm: 95.50, status: 'active' }
+                ],
+                devices: [
+                    { device_id: 1, greenhouse_id: 1, device_name: 'บอร์ด ESP32 โซน A', device_type: 'hybrid', gpio_pin: 'GPIO 4', installed_at: '2026-11-15' },
+                    { device_id: 2, greenhouse_id: 1, device_name: 'ปั๊มน้ำหลัก แปลง A', device_type: 'actuator', gpio_pin: 'GPIO 16', installed_at: '2026-11-16' },
+                    { device_id: 3, greenhouse_id: 2, device_name: 'ไฟ LED เสริมแสง แปลง B', device_type: 'actuator', gpio_pin: 'GPIO 25', installed_at: '2026-11-20' }
+                ],
+                sensor_logs: [
+                    { log_id: 102, device_id: 1, temperature: 29.40, humidity: 64.50, ldr_value: 2890, vr_value: 2048, recorded_at: new Date(Date.now() - 120000).toISOString() },
+                    { log_id: 101, device_id: 1, temperature: 28.15, humidity: 68.20, ldr_value: 2610, vr_value: 1950, recorded_at: new Date(Date.now() - 480000).toISOString() }
+                ],
+                actuator_logs: [
+                    { act_log_id: 52, device_id: 2, state: 1, pwm_level: 200, control_mode: 'MANUAL', changed_at: new Date(Date.now() - 90000).toISOString() },
+                    { act_log_id: 51, device_id: 3, state: 0, pwm_level: 128, control_mode: 'AUTO', changed_at: new Date(Date.now() - 360000).toISOString() }
+                ]
+            };
+
+            // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+            window.addEventListener('DOMContentLoaded', () => {
+                // ตั้งค่าวันที่เริ่มต้นของฟอร์มเพิ่มอุปกรณ์เป็นวันปัจจุบัน
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('dev-date').value = today;
+
+                // เติมค่า URL และ Anon Key เริ่มต้นลงในช่องกรอกข้อมูลอัตโนมัติ (หากไม่มีค่าเดิมใน localStorage)
+                const savedUrl = localStorage.getItem('sb_project_url') || DEFAULT_SUPABASE_URL;
+                const savedKey = localStorage.getItem('sb_anon_key') || DEFAULT_SUPABASE_ANON_KEY;
+                document.getElementById('sb-url').value = savedUrl;
+                document.getElementById('sb-key').value = savedKey;
+
+                // เชื่อมต่อฐานข้อมูล Supabase จริงอัตโนมัติทันทีที่เปิดหน้าเว็บ
+                connectSupabase(true);
+            });
+
+            // ---------------------------------------------------------------------
+            // ระบบมาสคอต "บักดัม" (Speech, Moods, Whip Effect & Web Audio API Sound)
+            // ---------------------------------------------------------------------
+            function bukdumSay(text, mood = 'normal', durationMs = 4500) {
+                const speechEl = document.getElementById('bukdum-speech');
+                const moodTag = document.getElementById('bukdum-mood-tag');
+                const faceNormal = document.getElementById('face-normal');
+                const faceSweat = document.getElementById('face-sweat');
+                const faceWhipped = document.getElementById('face-whipped');
+
+                // ขยายกล่องคำพูดอัตโนมัติถ้าถูกย่อไว้
+                speechEl.classList.remove('hidden');
+                speechEl.textContent = text;
+
+                // สลับสีหน้าของบักดัม
+                faceNormal.classList.add('hidden');
+                faceSweat.classList.add('hidden');
+                faceWhipped.classList.add('hidden');
+
+                if (mood === 'whipped') {
+                    faceWhipped.classList.remove('hidden');
+                    moodTag.textContent = 'โดนหวด! จ๊ากกก!';
+                    moodTag.className = 'text-[11px] font-bold text-red-900 bg-red-200 px-2 py-0.5 rounded-full';
+                } else if (mood === 'sweat') {
+                    faceSweat.classList.remove('hidden');
+                    moodTag.textContent = 'เหงื่อท่วมไร่ครับเจ้านาย';
+                    moodTag.className = 'text-[11px] font-bold text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full';
+                } else {
+                    faceNormal.classList.remove('hidden');
+                    moodTag.textContent = 'พร้อมรับใช้เจ้านาย';
+                    moodTag.className = 'text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full';
+                }
+
+                if (bukdumMoodTimer) clearTimeout(bukdumMoodTimer);
+                if (mood !== 'normal') {
+                    bukdumMoodTimer = setTimeout(() => {
+                        faceNormal.classList.remove('hidden');
+                        faceSweat.classList.add('hidden');
+                        faceWhipped.classList.add('hidden');
+                        moodTag.textContent = 'พร้อมรับใช้เจ้านาย';
+                        moodTag.className = 'text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full';
+                    }, durationMs);
+                }
+            }
+
+            function playWhipCrackSound() {
+                if (!whipSoundEnabled) return;
+                try {
+                    if (!audioCtx) {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        audioCtx = new AudioContext();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+
+                    const now = audioCtx.currentTime;
+
+                    // 1. เสียงหวีดอากาศตอนตวัดแส้ (Whoosh)
+                    const osc = audioCtx.createOscillator();
+                    const oscGain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(280, now);
+                    osc.frequency.exponentialRampToValueAtTime(1400, now + 0.08);
+                    oscGain.gain.setValueAtTime(0.01, now);
+                    oscGain.gain.linearRampToValueAtTime(0.25, now + 0.06);
+                    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                    osc.connect(oscGain);
+                    oscGain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+
+                    // 2. เสียงฟาดดัง "เพียะ!" (White Noise Crack)
+                    const bufferSize = audioCtx.sampleRate * 0.14;
+                    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.025));
+                    }
+                    const whiteNoise = audioCtx.createBufferSource();
+                    whiteNoise.buffer = noiseBuffer;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(1800, now + 0.07);
+                    filter.Q.setValueAtTime(1.2, now + 0.07);
+
+                    const noiseGain = audioCtx.createGain();
+                    noiseGain.gain.setValueAtTime(0.7, now + 0.07);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.21);
+
+                    whiteNoise.connect(filter);
+                    filter.connect(noiseGain);
+                    noiseGain.connect(audioCtx.destination);
+                    whiteNoise.start(now + 0.07);
+                } catch (e) {
+                    // ข้ามหากเบราว์เซอร์บล็อกเสียง
+                }
+            }
+
+            function whipBukdum() {
+                whipCount++;
+                document.getElementById('whip-counter').textContent = `โดนหวด: ${whipCount} ครั้ง`;
+
+                playWhipCrackSound();
+
+                // เล่นอนิเมชันบักดัมสะดุ้งตัวสั่น
+                const charEl = document.getElementById('bukdum-character');
+                charEl.classList.remove('bukdum-idle', 'bukdum-whipped');
+                void charEl.offsetWidth; // บังคับ Reflow เพื่อรีสตาร์ตอนิเมชัน
+                charEl.classList.add('bukdum-whipped');
+
+                setTimeout(() => {
+                    charEl.classList.remove('bukdum-whipped');
+                    charEl.classList.add('bukdum-idle');
+                }, 560);
+
+                // แสดงเอฟเฟกต์แส้ฟาด + คำว่า "เพียะ! CRACK!"
+                const fxEl = document.getElementById('whip-fx-layer');
+                fxEl.classList.remove('hidden', 'whip-slash-active');
+                void fxEl.offsetWidth;
+                fxEl.classList.add('whip-slash-active');
+                setTimeout(() => {
+                    fxEl.classList.add('hidden');
+                }, 560);
+
+                // สุ่มคำพูดร้องจ๊ากของบักดัม
+                const randomQuote = whipReactions[Math.floor(Math.random() * whipReactions.length)];
+                bukdumSay(randomQuote, 'whipped', 4200);
+            }
+
+            function toggleWhipSound(event) {
+                event.stopPropagation();
+                whipSoundEnabled = !whipSoundEnabled;
+                const btn = document.getElementById('btn-whip-sound');
+                btn.textContent = whipSoundEnabled ? '🔊' : '🔇';
+                bukdumSay(
+                    whipSoundEnabled
+                        ? 'เปิดเสียงแส้แล้วครับเจ้านาย! พร้อมรับแรงกระแทกครับ!'
+                        : 'ปิดเสียงแล้วครับเจ้านาย บักดัมจะแอบทำงานเงียบๆ ครับ',
+                    'normal'
+                );
+            }
+
+            function toggleBukdumBubble(event) {
+                event.stopPropagation();
+                const speechEl = document.getElementById('bukdum-speech');
+                speechEl.classList.toggle('hidden');
+            }
+
+            // ---------------------------------------------------------------------
+            // ฟังก์ชันแจ้งเตือน Toast (ไม่ใช้ alert)
+            // ---------------------------------------------------------------------
+            function showToast(title, message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                
+                const styles = {
+                    success: 'bg-[#fdf8ee] border-emerald-700 text-emerald-950',
+                    error: 'bg-red-50 border-red-800 text-red-950',
+                    info: 'bg-[#fdf8ee] border-[#2b445e] text-[#1e3145]'
+                };
+                const badgeColors = {
+                    success: 'bg-emerald-700 text-white',
+                    error: 'bg-red-800 text-white',
+                    info: 'bg-[#2b445e] text-white'
+                };
+
+                toast.className = `pointer-events-auto border-2 border-l-8 ${styles[type]} rounded-xl p-3.5 shadow-xl transition-all duration-300 transform translate-y-2 opacity-0`;
+                toast.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded ${badgeColors[type]}">${title}</span>
+                            <p class="text-xs sm:text-sm font-semibold mt-1.5 leading-snug">${message}</p>
+                        </div>
+                        <button onclick="this.parentElement.parentElement.remove()" class="text-xs font-bold opacity-60 hover:opacity-100 px-1 cursor-pointer">✕</button>
+                    </div>
+                `;
+                container.appendChild(toast);
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(() => toast.remove(), 300);
+                }, 4200);
+            }
+
+            // ---------------------------------------------------------------------
+            // การเชื่อมต่อ Supabase และการสลับโหมดทดสอบออฟไลน์
+            // ---------------------------------------------------------------------
+            async function connectSupabase(isAutoInit = false) {
+                const url = document.getElementById('sb-url').value.trim();
+                const key = document.getElementById('sb-key').value.trim();
+
+                if (!url || !key) {
+                    showToast('ข้อมูลไม่ครบถ้วน', 'กรุณากรอก Supabase Project URL และ Anon Public Key ให้ครบถ้วน', 'error');
+                    return;
+                }
+
+                try {
+                    supabaseClient = window.supabase.createClient(url, key);
+                    
+                    // ทดสอบดึงข้อมูลจาก greenhouses เพื่อตรวจสอบการเชื่อมต่อและสิทธิ์ RLS
+                    const { error } = await supabaseClient.from('greenhouses').select('greenhouse_id').limit(1);
+                    if (error) throw error;
+
+                    isMockMode = false;
+                    localStorage.setItem('sb_project_url', url);
+                    localStorage.setItem('sb_anon_key', key);
+
+                    updateConnectionBadge();
+                    if (!isAutoInit) {
+                        showToast('เชื่อมต่อสำเร็จ', 'เชื่อมต่อฐานข้อมูล Supabase เรียบร้อยแล้ว', 'success');
+                    }
+                    bukdumSay('เชื่อมต่อฐานข้อมูล Supabase จริงสำเร็จแล้วครับเจ้านาย! บักดัมดึงข้อมูลจากคลาวด์มาให้เจ้านายเรียบร้อยแล้วครับ!', 'normal');
+                    await refreshAllData();
+                } catch (err) {
+                    isMockMode = true;
+                    supabaseClient = null;
+                    updateConnectionBadge();
+                    showToast('เชื่อมต่อ Supabase ไม่สำเร็จ', `สาเหตุ: ${err.message || 'ตรวจสอบ URL, Key หรือนโยบาย RLS'} (สลับกลับสู่โหมดทดสอบจำลอง)`, 'error');
+                    bukdumSay('โอ๊ะ! ต่อคลาวด์ไม่ติดครับเจ้านาย บักดัมเลยสลับมาจดลงสมุดบัญชีออฟไลน์ให้เจ้านายก่อนครับ!', 'sweat');
+                    refreshAllData();
+                }
+            }
+
+            function toggleMockMode() {
+                if (!isMockMode) {
+                    isMockMode = true;
+                    updateConnectionBadge();
+                    showToast('โหมดทดสอบออฟไลน์', 'สลับเป็นโหมดทดสอบจำลองเรียบร้อยแล้ว (ข้อมูลจะบันทึกในหน่วยความจำชั่วคราว)', 'info');
+                    bukdumSay('รับทราบครับเจ้านาย! บักดัมสลับเป็นโหมดทดสอบออฟไลน์ให้แล้วครับ กดเล่นได้เต็มที่เลยครับเจ้านาย!', 'normal');
+                    refreshAllData();
+                } else {
+                    const url = document.getElementById('sb-url').value.trim();
+                    const key = document.getElementById('sb-key').value.trim();
+                    if (url && key) {
+                        connectSupabase();
+                    } else {
+                        showToast('กำลังใช้งานโหมดทดสอบจำลอง', 'หากต้องการเชื่อมต่อฐานข้อมูลจริง กรุณากรอก Project URL และ Anon Key ด้านบนแล้วกด "เชื่อมต่อ Supabase"', 'info');
+                        bukdumSay('เจ้านายครับ ตอนนี้บักดัมอยู่ในโหมดทดสอบออฟไลน์อยู่แล้วครับ ถ้าจะต่อของจริงกรอก URL กับ Key ด้านบนได้เลยครับเจ้านาย!', 'normal');
+                    }
+                }
+            }
+
+            function updateConnectionBadge() {
+                const dot = document.getElementById('conn-dot');
+                const text = document.getElementById('conn-status-text');
+                const btnMock = document.getElementById('btn-toggle-mock');
+
+                if (isMockMode) {
+                    dot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse';
+                    text.textContent = 'กำลังใช้งานโหมดทดสอบจำลอง (Mock Mode)';
+                    text.className = 'text-xs sm:text-sm font-bold text-amber-200';
+                    btnMock.textContent = 'กำลังใช้โหมดทดสอบออฟไลน์';
+                } else {
+                    dot.className = 'w-3 h-3 rounded-full bg-emerald-400';
+                    text.textContent = 'เชื่อมต่อ Supabase สำเร็จ (ออนไลน์)';
+                    text.className = 'text-xs sm:text-sm font-bold text-emerald-300';
+                    btnMock.textContent = 'สลับเป็นโหมดทดสอบออฟไลน์';
+                }
+            }
+
+            // ---------------------------------------------------------------------
+            // ส่วนที่ 1: จัดการข้อมูลตั้งต้น (Master Data: greenhouses & devices)
+            // ---------------------------------------------------------------------
+            async function handleAddGreenhouse(event) {
+                event.preventDefault();
+                const payload = {
+                    name: document.getElementById('gh-name').value.trim(),
+                    plant_type: document.getElementById('gh-plant').value.trim(),
+                    area_sqm: parseFloat(document.getElementById('gh-area').value),
+                    status: document.getElementById('gh-status').value
+                };
+
+                try {
+                    if (isMockMode) {
+                        const nextId = mockDB.greenhouses.length > 0
+                            ? Math.max(...mockDB.greenhouses.map(g => g.greenhouse_id)) + 1
+                            : 1;
+                        mockDB.greenhouses.push({ greenhouse_id: nextId, ...payload });
+                    } else {
+                        const { error } = await supabaseClient.from('greenhouses').insert([payload]);
+                        if (error) throw error;
+                    }
+
+                    document.getElementById('form-greenhouse').reset();
+                    showToast('บันทึกโรงเรือนสำเร็จ', `เพิ่มโรงเรือน "${payload.name}" เรียบร้อยแล้ว`, 'success');
+                    bukdumSay(`ไชโย! เจ้านายขยายไร่เพิ่ม "${payload.name}" อีก ${payload.area_sqm} ตร.ม. แล้ว บักดัมจะช่วยดูแลพืชผลให้สุดชีวิตครับเจ้านาย!`, 'normal');
+                    await refreshAllData();
+                } catch (err) {
+                    showToast('บันทึกโรงเรือนไม่สำเร็จ', err.message, 'error');
+                    bukdumSay('แงๆ บันทึกโรงเรือนไม่ได้ครับเจ้านาย ช่วยเช็กฐานข้อมูลให้บักดัมหน่อยครับ!', 'sweat');
+                }
+            }
+
+            async function handleAddDevice(event) {
+                event.preventDefault();
+                const ghId = parseInt(document.getElementById('dev-gh-id').value, 10);
+                if (!ghId) {
+                    showToast('กรุณาเลือกโรงเรือน', 'ต้องเลือกโรงเรือนที่ติดตั้งอุปกรณ์ก่อนบันทึก', 'error');
+                    return;
+                }
+
+                const payload = {
+                    greenhouse_id: ghId,
+                    device_name: document.getElementById('dev-name').value.trim(),
+                    device_type: document.getElementById('dev-type').value,
+                    gpio_pin: document.getElementById('dev-gpio').value.trim(),
+                    installed_at: document.getElementById('dev-date').value
+                };
+
+                try {
+                    if (isMockMode) {
+                        const nextId = mockDB.devices.length > 0
+                            ? Math.max(...mockDB.devices.map(d => d.device_id)) + 1
+                            : 1;
+                        mockDB.devices.push({ device_id: nextId, ...payload });
+                    } else {
+                        const { error } = await supabaseClient.from('devices').insert([payload]);
+                        if (error) throw error;
+                    }
+
+                    document.getElementById('dev-name').value = '';
+                    document.getElementById('dev-gpio').value = '';
+                    showToast('บันทึกอุปกรณ์สำเร็จ', `เพิ่มอุปกรณ์ "${payload.device_name}" เรียบร้อยแล้ว`, 'success');
+                    bukdumSay(`บักดัมเดินสายไฟติดตั้ง "${payload.device_name}" ที่ขา ${payload.gpio_pin} เสร็จเรียบร้อยแล้วครับเจ้านาย!`, 'normal');
+                    await refreshAllData();
+                } catch (err) {
+                    showToast('บันทึกอุปกรณ์ไม่สำเร็จ', err.message, 'error');
+                    bukdumSay('โอ๊ย ต่อสายไฟไม่ผ่านครับเจ้านาย บันทึกอุปกรณ์ไม่สำเร็จครับ!', 'sweat');
+                }
+            }
+
+            // ---------------------------------------------------------------------
+            // ส่วนที่ 2: จำลองการส่งค่าเซนเซอร์ (Telemetry / INSERT -> sensor_logs)
+            // ---------------------------------------------------------------------
+            function updateSensorUI() {
+                const temp = parseFloat(document.getElementById('slider-temp').value);
+                const hum = parseFloat(document.getElementById('slider-hum').value);
+                const ldr = parseInt(document.getElementById('slider-ldr').value, 10);
+                const vr = parseInt(document.getElementById('slider-vr').value, 10);
+
+                document.getElementById('val-temp').textContent = temp.toFixed(2);
+                document.getElementById('val-hum').textContent = hum.toFixed(2);
+                document.getElementById('val-ldr').textContent = ldr;
+                document.getElementById('val-vr').textContent = vr;
+
+                // ให้บักดัมรีแอคชั่นตามค่าเซนเซอร์ที่เจ้านายปรับ (หน่วงเวลาเล็กน้อยไม่ให้กระพริบถี่เกินไป)
+                clearTimeout(sensorReactDebounce);
+                sensorReactDebounce = setTimeout(() => {
+                    if (temp >= 38) {
+                        bukdumSay(`โอ๊ยยย อุณหภูมิ ${temp.toFixed(1)}°C ร้อนตับแตกแล้วครับเจ้านาย! บักดัมเหงื่อท่วมกลางไร่ฝ้ายจะเป็นลมแล้วครับ!`, 'sweat', 4000);
+                    } else if (temp <= 15) {
+                        bukdumSay(`บรื๋อออ อุณหภูมิ ${temp.toFixed(1)}°C หนาวสั่นเลยครับเจ้านาย บักดัมขอห่มปุยฝ้ายหน่อยนะครับ!`, 'sweat', 4000);
+                    } else if (hum <= 30) {
+                        bukdumSay(`ความชื้นเหลือแค่ ${hum.toFixed(1)}% ดินแห้งผากแล้วครับเจ้านาย บักดัมคอแห้งผากไปหมดแล้วครับ!`, 'sweat', 4000);
+                    } else if (ldr >= 3600) {
+                        bukdumSay(`แสงจ้าตั้ง ${ldr} แสบตาบักดัมหมดแล้วครับเจ้านาย แดดเปรี้ยงดีต่อต้นฝ้ายจริงๆ ครับ!`, 'normal', 3500);
+                    } else if (ldr <= 300) {
+                        bukdumSay(`ค่าแสงเหลือ ${ldr} มืดตึ๊ดตื๋อเลยครับเจ้านาย บักดัมมองไม่เห็นร่องฝ้ายแล้วครับ!`, 'normal', 3500);
+                    }
+                }, 350);
+            }
+
+            function randomizeSensorValues() {
+                const randTemp = (Math.random() * (42.0 - 20.0) + 20.0).toFixed(2);
+                const randHum = (Math.random() * (92.0 - 40.0) + 40.0).toFixed(2);
+                const randLdr = Math.floor(Math.random() * 4096);
+                const randVr = Math.floor(Math.random() * 4096);
+
+                document.getElementById('slider-temp').value = randTemp;
+                document.getElementById('slider-hum').value = randHum;
+                document.getElementById('slider-ldr').value = randLdr;
+                document.getElementById('slider-vr').value = randVr;
+
+                updateSensorUI();
+                showToast('สุ่มค่าเซนเซอร์เรียบร้อย', `อุณหภูมิ ${randTemp}°C, ความชื้น ${randHum}%, แสง ${randLdr}, VR ${randVr}`, 'info');
+                bukdumSay(`บักดัมเขย่ากระบอกเซนเซอร์สุ่มค่าใหม่ให้เจ้านายแล้วครับ: ร้อน ${randTemp}°C ชื้น ${randHum}% พร้อมส่งครับเจ้านาย!`, 'normal');
+            }
+
+            async function handleSendSensorLog() {
+                const deviceId = parseInt(document.getElementById('sensor-device-id').value, 10);
+                if (!deviceId) {
+                    showToast('ไม่พบอุปกรณ์ที่เลือก', 'กรุณาเลือกอุปกรณ์เซนเซอร์ก่อนส่งข้อมูล', 'error');
+                    return;
+                }
+
+                const payload = {
+                    device_id: deviceId,
+                    temperature: parseFloat(parseFloat(document.getElementById('slider-temp').value).toFixed(2)),
+                    humidity: parseFloat(parseFloat(document.getElementById('slider-hum').value).toFixed(2)),
+                    ldr_value: parseInt(document.getElementById('slider-ldr').value, 10),
+                    vr_value: parseInt(document.getElementById('slider-vr').value, 10)
+                };
+
+                try {
+                    if (isMockMode) {
+                        const nextId = mockDB.sensor_logs.length > 0
+                            ? Math.max(...mockDB.sensor_logs.map(s => s.log_id)) + 1
+                            : 1;
+                        mockDB.sensor_logs.unshift({
+                            log_id: nextId,
+                            ...payload,
+                            recorded_at: new Date().toISOString()
+                        });
+                    } else {
+                        const { error } = await supabaseClient.from('sensor_logs').insert([payload]);
+                        if (error) throw error;
+                    }
+
+                    showToast('ส่งข้อมูลเซนเซอร์สำเร็จ', `บันทึกค่าอุณหภูมิ ${payload.temperature}°C และความชื้น ${payload.humidity}% ลงตาราง sensor_logs แล้ว`, 'success');
+                    bukdumSay(`บักดัมวิ่งหอบค่าอุณหภูมิ ${payload.temperature}°C กับความชื้น ${payload.humidity}% ไปจดลงตาราง sensor_logs ให้เจ้านายเรียบร้อยแล้วครับ!`, 'sweat', 4000);
+                    await refreshAllData();
+                } catch (err) {
+                    showToast('ส่งข้อมูลเซนเซอร์ไม่สำเร็จ', err.message, 'error');
+                    bukdumSay('แฮ่กๆ ส่งข้อมูลเซนเซอร์ไม่ผ่านครับเจ้านาย ช่วยดู Error ให้บักดัมทีครับ!', 'sweat');
+                }
+            }
+
+            // ---------------------------------------------------------------------
+            // ส่วนที่ 3: สั่งงานอุปกรณ์ควบคุม (Control -> actuator_logs)
+            // ---------------------------------------------------------------------
+            function setPumpState(state) {
+                currentPumpState = state;
+                const btnOn = document.getElementById('btn-pump-on');
+                const btnOff = document.getElementById('btn-pump-off');
+                const blades = document.getElementById('windmill-blades');
+                const drops = document.getElementById('pump-water-drops');
+
+                if (state === 1) {
+                    btnOn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm border-2 cursor-pointer transition bg-emerald-700 text-white border-emerald-950 shadow-md';
+                    btnOff.className = 'py-2.5 px-3 rounded-xl font-bold text-sm border-2 cursor-pointer transition bg-white text-[#5c3d24] border-[#8c5e3c]';
+                    blades.classList.add('windmill-spinning');
+                    drops.classList.remove('hidden');
+                    bukdumSay('เปิดปั๊มน้ำแล้วครับเจ้านาย! กังหันวิดน้ำหมุนติ้วๆ ฉีดน้ำชุ่มฉ่ำทั่วไร่ฝ้ายเลยครับเจ้านาย!', 'normal');
+                } else {
+                    btnOn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm border-2 cursor-pointer transition bg-white text-[#5c3d24] border-[#8c5e3c]';
+                    btnOff.className = 'py-2.5 px-3 rounded-xl font-bold text-sm border-2 cursor-pointer transition bg-red-800 text-white border-red-950 shadow-md';
+                    blades.classList.remove('windmill-spinning');
+                    drops.classList.add('hidden');
+                    bukdumSay('ปิดปั๊มน้ำให้เรียบร้อยแล้วครับเจ้านาย ประหยัดน้ำไว้ใช้หน้าแล้งครับผม!', 'normal');
+                }
+            }
+
+            function updatePwmUI() {
+                const pwm = parseInt(document.getElementById('slider-pwm').value, 10);
+                const pct = Math.round((pwm / 255) * 100);
+                document.getElementById('val-pwm').textContent = pwm;
+                document.getElementById('val-pwm-pct').textContent = `${pct}%`;
+
+                // ปรับความสว่างหลอดไฟ SVG ตามค่า PWM
+                const ratio = pwm / 255;
+                const glowOuter = document.getElementById('led-glow-outer');
+                const glowInner = document.getElementById('led-glow-inner');
+                const bulbGlass = document.getElementById('led-bulb-glass');
+
+                glowOuter.setAttribute('opacity', (ratio * 0.45).toFixed(2));
+                glowInner.setAttribute('opacity', (ratio * 0.75).toFixed(2));
+                bulbGlass.setAttribute('fill', pwm > 15 ? '#fef08a' : '#e2e8f0');
+
+                clearTimeout(sensorReactDebounce);
+                sensorReactDebounce = setTimeout(() => {
+                    if (pwm >= 220) {
+                        bukdumSay(`เจ้านายเร่งไฟ LED สว่างจ้า ${pct}% (PWM ${pwm}) สว่างยันท้ายไร่ฝ้ายเลยครับเจ้านาย!`, 'normal', 3200);
+                    } else if (pwm === 0) {
+                        bukdumSay('เจ้านายหรี่ไฟ LED ลงเหลือ 0% ดับไฟเตรียมเข้านอนแล้วหรือครับเจ้านาย?', 'normal', 3200);
+                    }
+                }, 300);
+            }
+
+            function setControlMode(mode) {
+                currentControlMode = mode;
+                const btnManual = document.getElementById('btn-mode-manual');
+                const btnAuto = document.getElementById('btn-mode-auto');
+
+                if (mode === 'MANUAL') {
+                    btnManual.className = 'py-2 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer transition bg-[#2b445e] text-white border-[#152433]';
+                    btnAuto.className = 'py-2 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer transition bg-white text-[#5c3d24] border-[#8c5e3c]';
+                    bukdumSay('เปลี่ยนเป็นโหมด MANUAL แล้วครับเจ้านาย เจ้านายสั่งเองกับมือ บักดัมพร้อมทำตามทุกคำสั่งครับ!', 'normal');
+                } else {
+                    btnManual.className = 'py-2 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer transition bg-white text-[#5c3d24] border-[#8c5e3c]';
+                    btnAuto.className = 'py-2 px-3 rounded-xl text-sm font-bold border-2 cursor-pointer transition bg-[#2b445e] text-white border-[#152433]';
+                    bukdumSay('เปิดโหมด AUTO แล้วครับเจ้านาย ระบบอัตโนมัติทำงานแทนบักดัมได้ บักดัมขอแอบพักดื่มน้ำแป๊บนะครับเจ้านาย!', 'normal');
+                }
+            }
+
+            async function handleSendActuatorLog() {
+                const deviceId = parseInt(document.getElementById('actuator-device-id').value, 10);
+                if (!deviceId) {
+                    showToast('ไม่พบอุปกรณ์ที่เลือก', 'กรุณาเลือกอุปกรณ์ควบคุมก่อนส่งคำสั่ง', 'error');
+                    return;
+                }
+
+                const payload = {
+                    device_id: deviceId,
+                    state: currentPumpState,
+                    pwm_level: parseInt(document.getElementById('slider-pwm').value, 10),
+                    control_mode: currentControlMode
+                };
+
+                try {
+                    if (isMockMode) {
+                        const nextId = mockDB.actuator_logs.length > 0
+                            ? Math.max(...mockDB.actuator_logs.map(a => a.act_log_id)) + 1
+                            : 1;
+                        mockDB.actuator_logs.unshift({
+                            act_log_id: nextId,
+                            ...payload,
+                            changed_at: new Date().toISOString()
+                        });
+                    } else {
+                        const { error } = await supabaseClient.from('actuator_logs').insert([payload]);
+                        if (error) throw error;
+                    }
+
+                    const stateText = payload.state === 1 ? 'เปิด' : 'ปิด';
+                    showToast('ส่งคำสั่งควบคุมสำเร็จ', `บันทึกสถานะ "${stateText}" | PWM: ${payload.pwm_level} | โหมด: ${payload.control_mode}`, 'success');
+                    bukdumSay(`รับทราบคำสั่งครับเจ้านาย! บักดัมบันทึกคำสั่ง "${stateText}" (PWM ${payload.pwm_level} / โหมด ${payload.control_mode}) ลงสมุดบัญชี actuator_logs แล้วครับ!`, 'normal');
+                    await refreshAllData();
+                } catch (err) {
+                    showToast('ส่งคำสั่งควบคุมไม่สำเร็จ', err.message, 'error');
+                    bukdumSay('โอ๊ย ส่งคำสั่งควบคุมไม่เข้าฐานข้อมูลครับเจ้านาย บักดัมขออภัยครับ!', 'sweat');
+                }
+            }
+
+            // ---------------------------------------------------------------------
+            // ดึงข้อมูลทั้งหมดจากฐานข้อมูล (SELECT) และอัปเดตหน้าจอ
+            // ---------------------------------------------------------------------
+            async function refreshAllData() {
+                const icon = document.getElementById('refresh-icon');
+                icon.classList.add('animate-spin');
+
+                try {
+                    let greenhouses = [];
+                    let devices = [];
+                    let sensorLogs = [];
+                    let actuatorLogs = [];
+
+                    if (isMockMode) {
+                        greenhouses = [...mockDB.greenhouses];
+                        devices = [...mockDB.devices];
+                        sensorLogs = [...mockDB.sensor_logs].slice(0, 15);
+                        actuatorLogs = [...mockDB.actuator_logs].slice(0, 15);
+                    } else {
+                        const [resGh, resDev, resSen, resAct] = await Promise.all([
+                            supabaseClient.from('greenhouses').select('*').order('greenhouse_id', { ascending: true }),
+                            supabaseClient.from('devices').select('*').order('device_id', { ascending: true }),
+                            supabaseClient.from('sensor_logs').select('*').order('recorded_at', { ascending: false }).limit(15),
+                            supabaseClient.from('actuator_logs').select('*').order('changed_at', { ascending: false }).limit(15)
+                        ]);
+
+                        if (resGh.error) throw resGh.error;
+                        if (resDev.error) throw resDev.error;
+                        if (resSen.error) throw resSen.error;
+                        if (resAct.error) throw resAct.error;
+
+                        greenhouses = resGh.data || [];
+                        devices = resDev.data || [];
+                        sensorLogs = resSen.data || [];
+                        actuatorLogs = resAct.data || [];
+                    }
+
+                    renderGreenhouses(greenhouses);
+                    renderDevices(devices, greenhouses);
+                    renderSensorLogs(sensorLogs, devices);
+                    renderActuatorLogs(actuatorLogs, devices);
+
+                    // อัปเดตตัวเลขสถิติด้านบน
+                    document.getElementById('stat-greenhouses').textContent = greenhouses.length;
+                    document.getElementById('stat-devices').textContent = devices.length;
+                    document.getElementById('stat-sensors').textContent = sensorLogs.length;
+                    document.getElementById('stat-actuators').textContent = actuatorLogs.length;
+
+                } catch (err) {
+                    showToast('เกิดข้อผิดพลาดในการดึงข้อมูล', err.message, 'error');
+                } finally {
+                    setTimeout(() => icon.classList.remove('animate-spin'), 350);
+                }
+            }
+
+            function renderGreenhouses(greenhouses) {
+                const listEl = document.getElementById('greenhouse-list');
+                const selectEl = document.getElementById('dev-gh-id');
+                const prevSelected = selectEl.value;
+
+                if (greenhouses.length === 0) {
+                    listEl.innerHTML = `<p class="text-xs text-[#6e472b] col-span-2">ยังไม่มีข้อมูลโรงเรือนในระบบ</p>`;
+                    selectEl.innerHTML = `<option value="">-- ยังไม่มีโรงเรือน กรุณาเพิ่มโรงเรือนก่อน --</option>`;
+                    return;
+                }
+
+                listEl.innerHTML = greenhouses.map(gh => `
+                    <div class="bg-[#fffdf8] border border-[#b59c72] rounded-xl p-2.5 text-xs shadow-sm">
+                        <div class="flex items-center justify-between font-bold text-[#2b445e]">
+                            <span>#${gh.greenhouse_id} ${escapeHtml(gh.name)}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] ${gh.status === 'active' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${escapeHtml(gh.status)}</span>
+                        </div>
+                        <div class="text-[#5c3d24] mt-1">พืช: ${escapeHtml(gh.plant_type)} &bull; ${gh.area_sqm} ตร.ม.</div>
+                    </div>
+                `).join('');
+
+                selectEl.innerHTML = `<option value="">-- กรุณาเลือกโรงเรือน --</option>` +
+                    greenhouses.map(gh => `<option value="${gh.greenhouse_id}">[ID: ${gh.greenhouse_id}] ${escapeHtml(gh.name)} (${escapeHtml(gh.plant_type)})</option>`).join('');
+
+                if (prevSelected && greenhouses.some(g => String(g.greenhouse_id) === prevSelected)) {
+                    selectEl.value = prevSelected;
+                } else if (greenhouses.length > 0) {
+                    selectEl.value = greenhouses[0].greenhouse_id;
+                }
+            }
+
+            function renderDevices(devices, greenhouses) {
+                const listEl = document.getElementById('device-list');
+                const sensorSelect = document.getElementById('sensor-device-id');
+                const actuatorSelect = document.getElementById('actuator-device-id');
+
+                const prevSensor = sensorSelect.value;
+                const prevActuator = actuatorSelect.value;
+
+                const ghMap = {};
+                greenhouses.forEach(g => { ghMap[g.greenhouse_id] = g.name; });
+
+                if (devices.length === 0) {
+                    listEl.innerHTML = `<p class="text-xs text-[#6e472b] col-span-2">ยังไม่มีข้อมูลอุปกรณ์ในระบบ</p>`;
+                    sensorSelect.innerHTML = `<option value="">-- ยังไม่มีอุปกรณ์ --</option>`;
+                    actuatorSelect.innerHTML = `<option value="">-- ยังไม่มีอุปกรณ์ --</option>`;
+                    return;
+                }
+
+                listEl.innerHTML = devices.map(dev => `
+                    <div class="bg-[#fffdf8] border border-[#b59c72] rounded-xl p-2.5 text-xs shadow-sm">
+                        <div class="flex items-center justify-between font-bold text-[#3b2210]">
+                            <span>#${dev.device_id} ${escapeHtml(dev.device_name)}</span>
+                            <span class="bg-[#e6d7b9] text-[#4a2e1b] px-1.5 py-0.5 rounded text-[10px]">${escapeHtml(dev.gpio_pin)}</span>
+                        </div>
+                        <div class="text-[#5c3d24] mt-1">ประเภท: ${escapeHtml(dev.device_type)} &bull; ${escapeHtml(ghMap[dev.greenhouse_id] || 'โรงเรือน #' + dev.greenhouse_id)}</div>
+                    </div>
+                `).join('');
+
+                const optionsHtml = devices.map(dev =>
+                    `<option value="${dev.device_id}">[ID: ${dev.device_id}] ${escapeHtml(dev.device_name)} (${escapeHtml(dev.gpio_pin)} - ${escapeHtml(dev.device_type)})</option>`
+                ).join('');
+
+                sensorSelect.innerHTML = optionsHtml;
+                actuatorSelect.innerHTML = optionsHtml;
+
+                if (prevSensor && devices.some(d => String(d.device_id) === prevSensor)) {
+                    sensorSelect.value = prevSensor;
+                }
+                if (prevActuator && devices.some(d => String(d.device_id) === prevActuator)) {
+                    actuatorSelect.value = prevActuator;
+                } else {
+                    const defaultAct = devices.find(d => d.device_type === 'actuator') || devices[0];
+                    if (defaultAct) actuatorSelect.value = defaultAct.device_id;
+                }
+            }
+
+            function renderSensorLogs(logs, devices) {
+                const tbody = document.getElementById('tbody-sensor-logs');
+                const devMap = {};
+                devices.forEach(d => { devMap[d.device_id] = d.device_name; });
+
+                if (logs.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-[#6e472b] font-medium">ยังไม่มีประวัติค่าเซนเซอร์ในระบบ</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = logs.map(row => `
+                    <tr class="hover:bg-[#f7efe0] transition">
+                        <td class="py-2.5 px-3 font-bold text-[#6e472b]">#${row.log_id}</td>
+                        <td class="py-2.5 px-3 font-semibold text-[#2b445e]">${escapeHtml(devMap[row.device_id] || 'อุปกรณ์ #' + row.device_id)}</td>
+                        <td class="py-2.5 px-3 font-bold text-red-800">${Number(row.temperature).toFixed(2)} °C</td>
+                        <td class="py-2.5 px-3 font-bold text-sky-800">${Number(row.humidity).toFixed(2)} %</td>
+                        <td class="py-2.5 px-3 font-semibold">${row.ldr_value}</td>
+                        <td class="py-2.5 px-3 font-semibold">${row.vr_value}</td>
+                        <td class="py-2.5 px-3 text-xs text-[#5c3d24] whitespace-nowrap">${formatThaiTime(row.recorded_at)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            function renderActuatorLogs(logs, devices) {
+                const tbody = document.getElementById('tbody-actuator-logs');
+                const devMap = {};
+                devices.forEach(d => { devMap[d.device_id] = d.device_name; });
+
+                if (logs.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-[#6e472b] font-medium">ยังไม่มีประวัติการสั่งงานอุปกรณ์ในระบบ</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = logs.map(row => {
+                    const isOn = Number(row.state) === 1;
+                    const badgeClass = isOn
+                        ? 'bg-emerald-100 text-emerald-900 border-emerald-600'
+                        : 'bg-red-100 text-red-900 border-red-600';
+                    const stateLabel = isOn ? 'เปิด (1)' : 'ปิด (0)';
+
+                    return `
+                        <tr class="hover:bg-[#f7efe0] transition">
+                            <td class="py-2.5 px-3 font-bold text-[#6e472b]">#${row.act_log_id}</td>
+                            <td class="py-2.5 px-3 font-semibold text-[#2b445e]">${escapeHtml(devMap[row.device_id] || 'อุปกรณ์ #' + row.device_id)}</td>
+                            <td class="py-2.5 px-3">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">${stateLabel}</span>
+                            </td>
+                            <td class="py-2.5 px-3 font-bold text-amber-900">${row.pwm_level} <span class="text-xs font-normal text-[#6e472b]">(${Math.round((row.pwm_level/255)*100)}%)</span></td>
+                            <td class="py-2.5 px-3">
+                                <span class="bg-[#efe4ce] border border-[#8c5e3c] px-2 py-0.5 rounded text-xs font-bold">${escapeHtml(row.control_mode)}</span>
+                            </td>
+                            <td class="py-2.5 px-3 text-xs text-[#5c3d24] whitespace-nowrap">${formatThaiTime(row.changed_at)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // จัดรูปแบบวันที่เวลาภาษาไทย
+            function formatThaiTime(isoStr) {
+                if (!isoStr) return '-';
+                const d = new Date(isoStr);
+                return d.toLocaleString('th-TH', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+
+            // ป้องกัน XSS เมื่อแสดงข้อความจากฐานข้อมูล
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+        </script>
+    </body>
+    </html>
